@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DM's Travel — HERE Maps API v3.2 Route Map (latitude900.com/dm/)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- HERE Maps API for JavaScript v3.2 -->
+  <link
+    rel="stylesheet"
+    type="text/css"
+    href="https://js.api.here.com/v3/3.2/mapsjs-ui.css"
+  />
+  <script
+    type="text/javascript"
+    src="https://js.api.here.com/v3/3.2/mapsjs-core.js"
+  ></script>
+  <script
+    type="text/javascript"
+    src="https://js.api.here.com/v3/3.2/mapsjs-service.js"
+  ></script>
+  <script
+    type="text/javascript"
+    src="https://js.api.here.com/v3/3.2/mapsjs-mapevents.js"
+  ></script>
+  <script
+    type="text/javascript"
+    src="https://js.api.here.com/v3/3.2/mapsjs-ui.js"
+  ></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0B0F14',
+            bone: '#F5F2EB',
+            fog: '#A8B2C1',
+            ember: '#E06D3B',
+            pine: '#34A886'
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Full-bleed HERE / Demo map canvas */
+    #map-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      background: #0B0F14;
+    }
+
+    #demo-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      display: none;
+    }
+
+    .map-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 45%, transparent 58%, rgba(8, 11, 16, 0.52) 100%),
+        linear-gradient(to bottom, rgba(8, 11, 16, 0.42) 0%, transparent 18%, transparent 74%, rgba(8, 11, 16, 0.62) 100%);
+    }
+
+    /* Glassmorphic surface utility */
+    .glass-panel {
+      background: rgba(15, 20, 28, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(245, 242, 235, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    .glass-panel-strong {
+      background: rgba(15, 20, 28, 0.90);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(245, 242, 235, 0.16);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
+    }
+
+    /* Horizontal selector strip scrollbars hidden on touch/clean */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Scrubber slider */
+    input[type='range'].route-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type='range'].route-scrubber::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(245, 242, 235, 0.18);
+    }
+    input[type='range'].route-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #E06D3B;
+      border: 2px solid #F5F2EB;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(224, 109, 59, 0.7);
+      transition: transform 140ms ease;
+    }
+    input[type='range'].route-scrubber::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type='range'].route-scrubber::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(245, 242, 235, 0.18);
+    }
+    input[type='range'].route-scrubber::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #E06D3B;
+      border: 2px solid #F5F2EB;
+    }
+
+    /* Position HERE UI controls cleanly above bottom trip card */
+    .H_ui .H_l_bottom.H_r_right {
+      bottom: 196px !important;
+      right: 16px !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Viewport HERE Map Container & Offline Demo Canvas Fallback -->
+  <div id="map-canvas" aria-label="Full-viewport HERE Maps v3.2 map of Australia and Tasmania routes"></div>
+  <canvas id="demo-canvas" aria-label="Offline demo map canvas fallback for Australia and Tasmania routes"></canvas>
+  <div class="map-vignette" aria-hidden="true"></div>
+
+  <!-- Top Floating Controls: Top-Left Brand + HERE API Key Setup, Top-Right Year Filters + Layer Switcher, Route Selector Strip -->
+  <div class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-20 pointer-events-none flex flex-col gap-2.5 max-w-[1600px] mx-auto">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
+      <!-- Top-Left: DM's Travel Title & HERE API Key Setup Button -->
+      <div class="pointer-events-auto glass-panel rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-2.5 self-start max-w-full">
+        <div class="flex items-center gap-2">
+          <span id="engine-status-dot" class="w-2.5 h-2.5 rounded-full bg-ember shadow-[0_0_8px_#E06D3B]"></span>
+          <h1 class="font-serif text-xl sm:text-2xl text-bone leading-none tracking-tight">
+            DM&apos;s Travel
+          </h1>
+          <span class="hidden sm:inline font-mono text-[11px] text-fog/85 px-2 py-0.5 rounded-md bg-white/5 border border-white/10">
+            latitude900.com/dm/
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onclick="openApiKeyModal()"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 font-mono text-xs text-bone transition cursor-pointer"
+        >
+          <span>🔑</span>
+          <span id="api-key-btn-label">HERE API Key</span>
+          <span id="engine-mode-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-pine/20 text-pine border border-pine/40">
+            Demo Canvas
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="demo-toggle-btn"
+          onclick="toggleDemoFallback()"
+          class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/12 border border-white/10 font-mono text-[11px] text-fog hover:text-bone transition cursor-pointer"
+        >
+          Use HERE Live
+        </button>
+      </div>
+
+      <!-- Top-Right: Year Filter Pills & Map Layer Switcher (Normal, Terrain, Satellite) -->
+      <div class="pointer-events-auto glass-panel rounded-2xl px-3 py-2 flex flex-wrap items-center gap-2 self-start xl:self-end max-w-full">
+        <div id="year-filter-bar" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5" role="group" aria-label="Filter routes by year">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <div class="h-4 w-px bg-white/15 hidden sm:block"></div>
+
+        <div id="layer-switcher-bar" class="flex items-center gap-1" role="group" aria-label="Switch map layer">
+          <button
+            type="button"
+            data-layer="normal"
+            onclick="setMapLayer('normal')"
+            class="layer-btn px-2.5 py-1 rounded-lg font-mono text-xs transition cursor-pointer"
+          >
+            Normal
+          </button>
+          <button
+            type="button"
+            data-layer="terrain"
+            onclick="setMapLayer('terrain')"
+            class="layer-btn px-2.5 py-1 rounded-lg font-mono text-xs transition cursor-pointer"
+          >
+            Terrain
+          </button>
+          <button
+            type="button"
+            data-layer="satellite"
+            onclick="setMapLayer('satellite')"
+            class="layer-btn px-2.5 py-1 rounded-lg font-mono text-xs transition cursor-pointer"
+          >
+            Satellite
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Route Selector Strip -->
+    <div class="pointer-events-auto glass-panel rounded-2xl px-2.5 py-2 max-w-full">
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline font-mono text-[11px] uppercase tracking-wider text-fog/80 px-2 shrink-0">
+          Routes
+        </span>
+        <div id="route-selector-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full" role="tablist" aria-label="Select a road trip route">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Floating Playback & Trip Card Overlay -->
+  <div class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-20 pointer-events-none max-w-[1600px] mx-auto">
+    <div id="trip-overlay-card" class="pointer-events-auto glass-panel-strong rounded-2xl p-3.5 sm:p-4 max-w-4xl mx-auto">
+      <!-- Populated dynamically via JS -->
+    </div>
+  </div>
+
+  <!-- HERE API Key Setup Modal -->
+  <div
+    id="api-key-modal"
+    class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="api-modal-title"
+  >
+    <div class="glass-panel-strong rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-wider text-ember">HERE Maps API v3.2</p>
+          <h2 id="api-modal-title" class="font-serif text-2xl text-bone mt-0.5">Configure HERE API Key</h2>
+        </div>
+        <button
+          type="button"
+          onclick="closeApiKeyModal()"
+          aria-label="Close API key dialog"
+          class="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 font-mono text-xs text-fog hover:text-bone cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-fog leading-relaxed">
+        Enter a HERE Platform JavaScript API key to load live HERE vector/raster tiles (<span class="font-mono text-bone">Normal</span>, <span class="font-mono text-bone">Terrain</span>, <span class="font-mono text-bone">Satellite</span>) and HERE map objects. Keys are saved locally in your browser via <span class="font-mono text-bone">localStorage</span>.
+      </p>
+
+      <div class="space-y-2">
+        <label for="here-api-key-input" class="block font-mono text-xs text-bone">HERE API Key</label>
+        <input
+          id="here-api-key-input"
+          type="password"
+          autocomplete="off"
+          placeholder="Paste your HERE API key..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian/90 border border-white/15 font-mono text-xs text-bone placeholder:text-fog/50 focus:outline-none focus:border-ember"
+        />
+        <p id="api-modal-feedback" class="font-mono text-[11px] text-pine min-h-[1rem]"></p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          onclick="activateDemoModeFromModal()"
+          class="px-3.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 font-mono text-xs text-bone transition cursor-pointer"
+        >
+          Use Demo / Offline Canvas
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="clearSavedApiKey()"
+            class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 font-mono text-xs text-fog hover:text-bone transition cursor-pointer"
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            onclick="saveAndApplyApiKey()"
+            class="px-4 py-2 rounded-xl bg-ember hover:brightness-110 font-mono text-xs font-semibold text-bone transition cursor-pointer"
+          >
+            Save &amp; Load HERE Map
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Real geographic road/expedition coordinates ([lat, lng]) across Australia & Tasmania
+     * for all 7 routes on latitude900.com/dm/.
+     */
+    const ROUTES = [
+      {
+        id: 'sydney-to-melbourne-2026',
+        title: 'Road Trip: Sydney to Melbourne',
+        shortLabel: 'Sydney → Melbourne',
+        year: '2026',
+        filterGroup: '2026',
+        corridor: 'Hume / Inland Corridor · NSW → VIC',
+        sampleMeta: '~880 km · 3–5 days (sample)',
+        url: 'https://latitude900.com/dm/',
+        summary: 'Overland drive south from Sydney Harbour across the Southern Highlands, Riverina, and Murray River into Melbourne.',
+        coords: [
+          [-33.8688, 151.2093], // Sydney
+          [-34.1650, 150.7150], // Picton / Razorback
+          [-34.7495, 149.7186], // Goulburn
+          [-35.1174, 147.3696], // Wagga Wagga
+          [-36.0737, 146.9135], // Albury-Wodonga (Murray)
+          [-36.7578, 144.2794], // Bendigo / Central VIC
+          [-37.8136, 144.9631]  // Melbourne
+        ],
+        stops: [
+          { pct: 0, name: 'Sydney', note: 'Departing Sydney basin south toward the Southern Highlands.' },
+          { pct: 32, name: 'Goulburn', note: 'Crossing the southern tablelands and rolling pastoral country.' },
+          { pct: 68, name: 'Albury-Wodonga', note: 'Spanning the Murray River border into northern Victoria.' },
+          { pct: 100, name: 'Melbourne', note: 'Arriving at Port Phillip & the Yarra corridor in Melbourne.' }
+        ]
+      },
+      {
+        id: 'tasmania-2025',
+        title: 'Road Trip: Tasmania',
+        shortLabel: 'Tasmania Loop',
+        year: '2025',
+        filterGroup: '2025',
+        corridor: 'Island Circuit · Tasmania',
+        sampleMeta: '~1,420 km · 7–10 days (sample)',
+        url: 'https://latitude900.com/dm/',
+        summary: 'Island road circuit linking northern Bass Strait arrival, east coast bays, southern reaches, and western highlands.',
+        coords: [
+          [-41.1789, 146.3514], // Devonport (North)
+          [-41.4332, 147.1441], // Launceston
+          [-41.3569, 148.2826], // St Helens / East Coast
+          [-42.1333, 148.3000], // Freycinet / Coles Bay
+          [-42.8821, 147.3272], // Hobart
+          [-42.1667, 145.3333], // Strahan / West Coast
+          [-41.1789, 146.3514]  // Return North Coast
+        ],
+        stops: [
+          { pct: 0, name: 'Devonport', note: 'Starting on Tasmania’s north coast along Bass Strait.' },
+          { pct: 35, name: 'East Coast Bays', note: 'Granite headlands, coastal inlets, and winding east coast roads.' },
+          { pct: 65, name: 'Hobart & South', note: 'Southern Derwent estuary and cool-temperate ranges.' },
+          { pct: 100, name: 'West Coast & North Return', note: 'Western wilds and highland runs closing the island loop.' }
+        ]
+      },
+      {
+        id: 'sydney-to-armidale-2025',
+        title: 'Road Trip: Sydney to Armidale',
+        shortLabel: 'Sydney → Armidale',
+        year: '2025',
+        filterGroup: '2025',
+        corridor: 'New England Corridor · NSW',
+        sampleMeta: '~485 km · 2–3 days (sample)',
+        url: 'https://latitude900.com/dm/',
+        summary: 'Northbound climb from Sydney past the Hawkesbury and Hunter Valley up onto the New England Tablelands at Armidale.',
+        coords: [
+          [-33.8688, 151.2093], // Sydney
+          [-33.5667, 151.1167], // Hawkesbury / Brooklyn approach
+          [-32.7333, 151.5500], // Maitland / Lower Hunter
+          [-32.1667, 150.8833], // Muswellbrook / Upper Hunter
+          [-31.4333, 150.9333], // Tamworth / Moonbi approach
+          [-30.5136, 151.6657]  // Armidale
+        ],
+        stops: [
+          { pct: 0, name: 'Sydney', note: 'Heading north from Sydney toward the Hawkesbury river crossing.' },
+          { pct: 45, name: 'Hunter Valley', note: 'Rolling valley floor and river bends before the northern climb.' },
+          { pct: 76, name: 'Tamworth / Moonbi', note: 'Ascending the Moonbi Range toward high tableland country.' },
+          { pct: 100, name: 'Armidale', note: 'Arriving on the New England Tablelands around 1,000m elevation.' }
+        ]
+      },
+      {
+        id: 'sydney-to-lightning-ridge-2024',
+        title: 'Road Trip: Sydney to Lightning Ridge',
+        shortLabel: 'Sydney → Lightning Ridge',
+        year: '2024',
+        filterGroup: '2024',
+        corridor: 'Far West / Black Soil Plains · NSW',
+        sampleMeta: '~725 km · 3–4 days (sample)',
+        url: 'https://latitude900.com/dm/',
+        summary: 'Northwest route across the ranges and broad black-soil plains toward Lightning Ridge in far-northern NSW.',
+        coords: [
+          [-33.8688, 151.2093], // Sydney
+          [-33.7123, 150.3119], // Blue Mountains / Lithgow
+          [-32.2431, 148.6033], // Dubbo
+          [-31.2742, 149.2817], // Coonabarabran / Warrumbungles
+          [-30.0258, 148.1189], // Walgett
+          [-29.4300, 147.9775]  // Lightning Ridge
+        ],
+        stops: [
+          { pct: 0, name: 'Sydney', note: 'Setting out northwest toward the Blue Mountains & ranges.' },
+          { pct: 38, name: 'Dubbo', note: 'Crossing the Macquarie valley into broader western plains.' },
+          { pct: 74, name: 'Walgett', note: 'Wide black-soil horizons and far-northern river country.' },
+          { pct: 100, name: 'Lightning Ridge', note: 'Reaching opal diggings, mullock heaps, and artesian baths.' }
+        ]
+      },
+      {
+        id: 'sydney-to-nsw-south-coast-2023',
+        title: "Road Trip: Sydney to NSW's South Coast",
+        shortLabel: 'Sydney → South Coast',
+        year: '2023',
+        filterGroup: '2023',
+        corridor: 'Princes / Coastal Corridor · NSW',
+        sampleMeta: '~420 km · 3–4 days (sample)',
+        url: 'https://latitude900.com/dm/',
+        summary: 'Coastal drive south along NSW beaches, estuaries, and headlands from Sydney down toward the far south coast.',
+        coords: [
+          [-33.8688, 151.2093], // Sydney
+          [-34.4278, 150.8931], // Wollongong / Illawarra
+          [-34.8780, 150.6003], // Nowra / Shoalhaven
+          [-35.2667, 150.5167], // Jervis Bay / Huskisson
+          [-35.7083, 150.1833], // Batemans Bay
+          [-36.6789, 149.8406]  // Merimbula / Far South Coast
+        ],
+        stops: [
+          { pct: 0, name: 'Sydney', note: 'Heading south along the coastal fringe past Royal National Park.' },
+          { pct: 32, name: 'Shoalhaven / Jervis Bay', note: 'Coastal bays, white sand beaches, and tidal rivers.' },
+          { pct: 68, name: 'Batemans Bay', note: 'Estuary bridges, headland lookouts, and coastal forest.' },
+          { pct: 100, name: 'Far South Coast', note: 'Reaching southern bays and Sapphire Coast headlands.' }
+        ]
+      },
+      {
+        id: 'sydney-to-broken-hill-2023',
+        title: 'Road Trip: Sydney to Broken Hill',
+        shortLabel: 'Sydney → Broken Hill',
+        year: '2023',
+        filterGroup: '2023',
+        corridor: 'Barrier / Far West Outback · NSW',
+        sampleMeta: '~1,160 km · 4–6 days (sample)',
+        url: 'https://latitude900.com/dm/',
+        summary: 'Long westbound overland haul across NSW into the arid far west and historic mining city of Broken Hill.',
+        coords: [
+          [-33.8688, 151.2093], // Sydney
+          [-33.4167, 149.5833], // Bathurst / Central Tablelands
+          [-32.2431, 148.6033], // Dubbo
+          [-31.5644, 147.1931], // Nyngan
+          [-31.9647, 145.8364], // Cobar
+          [-31.9539, 141.4539]  // Broken Hill
+        ],
+        stops: [
+          { pct: 0, name: 'Sydney', note: 'Departing west across the Blue Mountains and central tablelands.' },
+          { pct: 42, name: 'Nyngan', note: 'Transitioning from western slopes into drier outback plains.' },
+          { pct: 68, name: 'Cobar', note: 'Red earth, saltbush, and long straight far-west stretches.' },
+          { pct: 100, name: 'Broken Hill', note: 'Arriving in Broken Hill in the arid far west of NSW.' }
+        ]
+      },
+      {
+        id: 'latitude-900-project-2016-2019',
+        title: 'The Latitude 900 Project (2016-2019)',
+        shortLabel: 'Latitude 900 (2016–19)',
+        year: '2016-2019',
+        filterGroup: '2016-2019',
+        corridor: 'Multi-Leg Overland Archive · SE Australia',
+        sampleMeta: 'Multi-year archive (2016–2019)',
+        url: 'https://latitude900.com/',
+        summary: 'Foundational 2016–2019 multi-leg travel project that established the Latitude 900 overland logbook archive.',
+        coords: [
+          [-33.8688, 151.2093], // Sydney origin
+          [-35.2809, 149.1300], // Canberra / ACT inland leg
+          [-36.9833, 149.9000], // South coast / Bega leg
+          [-37.8136, 144.9631], // Melbourne southern leg
+          [-34.9285, 138.6007], // Adelaide western leg
+          [-33.8688, 151.2093]  // Return arc
+        ],
+        stops: [
+          { pct: 0, name: '2016 Origin', note: 'Early multi-year road logs and route mapping experiments.' },
+          { pct: 35, name: '2017–2018 Corridors', note: 'Connecting inland tablelands, coastal runs, and southern routes.' },
+          { pct: 72, name: 'Western & Southern Legs', note: 'Expanding geographic reach across southeastern & southern Australia.' },
+          { pct: 100, name: '2019 Archive Base', note: 'Consolidating the multi-year series behind latitude900.com.' }
+        ]
+      }
+    ];
+
+    const YEAR_FILTERS = [
+      { id: 'all', label: 'All' },
+      { id: '2026', label: '2026' },
+      { id: '2025', label: '2025' },
+      { id: '2024', label: '2024' },
+      { id: '2023', label: '2023' },
+      { id: '2016-2019', label: '2016–2019' }
+    ];
+
+    const STORAGE_KEY_API = 'dm_travel_here_api_key_v1';
+    const STORAGE_KEY_FORCE_DEMO = 'dm_travel_force_demo_v1';
+
+    const state = {
+      activeYear: 'all',
+      selectedRouteId: ROUTES[0].id,
+      mapLayer: 'normal', // 'normal' | 'terrain' | 'satellite'
+      progressPct: 0, // 0..100 along selected route
+      isPlaying: false,
+      speedMultiplier: 1, // 1 or 2
+      activeStopIndex: 0,
+      useHereEngine: false,
+      hereApiKey: ''
+    };
+
+    // HERE Maps v3.2 objects
+    let herePlatform = null;
+    let hereMap = null;
+    let hereBehavior = null;
+    let hereUi = null;
+    let hereDefaultLayers = null;
+    const hereRouteLines = new Map();
+    let hereProgressLine = null;
+    let hereVehicleDomMarker = null;
+    let hereWaypointMarkers = [];
+
+    // Demo / Offline HTML5 Canvas fallback objects
+    let demoCanvas = null;
+    let demoCtx = null;
+    const demoViewport = {
+      centerLat: -27.5,
+      centerLng: 135.5,
+      zoom: 1.0,
+      isDragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    // Animation loop state
+    let rafId = null;
+    let lastFrameTime = null;
+    const BASE_PCT_PER_SECOND = 13.5;
+
+    /**
+     * Returns routes matching the active year filter.
+     */
+    function getFilteredRoutes() {
+      if (state.activeYear === 'all') return ROUTES;
+      return ROUTES.filter((r) => r.filterGroup === state.activeYear);
+    }
+
+    /**
+     * Returns the currently selected route (or first visible route if filter changed).
+     */
+    function getSelectedRoute() {
+      const visible = getFilteredRoutes();
+      return ROUTES.find((r) => r.id === state.selectedRouteId) || visible[0] || ROUTES[0];
+    }
+
+    /**
+     * Computes cumulative planar distances along a polyline coordinate array.
+     */
+    function buildCumulativeDistances(coords) {
+      const cum = [0];
+      let total = 0;
+      for (let i = 1; i < coords.length; i++) {
+        const dLat = coords[i][0] - coords[i - 1][0];
+        const dLng = coords[i][1] - coords[i - 1][1];
+        total += Math.hypot(dLat, dLng);
+        cum.push(total);
+      }
+      return { cum, total };
+    }
+
+    /**
+     * Interpolates exact [lat, lng] coordinate and heading angle at progressPct (0..100)
+     * along `coords`, plus returns all coordinates up to that point for progressive trail drawing.
+     */
+    function sampleRouteAtProgress(coords, pct) {
+      if (!coords || coords.length === 0) {
+        return { latLng: [-25.2744, 133.7751], headingDeg: 0, trailCoords: [] };
+      }
+      if (coords.length === 1) {
+        return { latLng: coords[0], headingDeg: 0, trailCoords: [coords[0]] };
+      }
+
+      const clamped = Math.max(0, Math.min(100, pct));
+      const { cum, total } = buildCumulativeDistances(coords);
+
+      if (total === 0 || clamped <= 0) {
+        const h = computeHeadingDeg(coords[0], coords[1]);
+        return { latLng: coords[0], headingDeg: h, trailCoords: [coords[0]] };
+      }
+      if (clamped >= 100) {
+        const last = coords[coords.length - 1];
+        const prev = coords[coords.length - 2];
+        return { latLng: last, headingDeg: computeHeadingDeg(prev, last), trailCoords: [...coords] };
+      }
+
+      const targetDist = (clamped / 100) * total;
+      let segIndex = 0;
+      for (let i = 1; i < cum.length; i++) {
+        if (cum[i] >= targetDist) {
+          segIndex = i - 1;
+          break;
+        }
+      }
+
+      const segStartDist = cum[segIndex];
+      const segEndDist = cum[segIndex + 1];
+      const segSpan = Math.max(1e-9, segEndDist - segStartDist);
+      const t = (targetDist - segStartDist) / segSpan;
+
+      const pA = coords[segIndex];
+      const pB = coords[segIndex + 1];
+      const interpLat = pA[0] + (pB[0] - pA[0]) * t;
+      const interpLng = pA[1] + (pB[1] - pA[1]) * t;
+      const currentPt = [interpLat, interpLng];
+
+      const trailCoords = [...coords.slice(0, segIndex + 1), currentPt];
+      const headingDeg = computeHeadingDeg(pA, pB);
+
+      return { latLng: currentPt, headingDeg, trailCoords };
+    }
+
+    /**
+     * Converts geographic delta [dLat, dLng] into screen-like bearing rotation in degrees
+     * where 0deg points East/right (matching the right-pointing arrow icon).
+     */
+    function computeHeadingDeg(fromPt, toPt) {
+      const dLat = toPt[0] - fromPt[0];
+      const dLng = toPt[1] - fromPt[1];
+      const angleRad = Math.atan2(-dLat, dLng);
+      return (angleRad * 180) / Math.PI;
+    }
+
+    /**
+     * Builds an H.geo.LineString from an array of [lat, lng] pairs.
+     */
+    function createHereLineString(coords) {
+      const lineString = new H.geo.LineString();
+      coords.forEach(([lat, lng]) => {
+        lineString.pushPoint({ lat, lng });
+      });
+      return lineString;
+    }
+
+    /**
+     * Creates a crisp SVG pin icon for H.map.Marker waypoints.
+     */
+    function createWaypointMarkerIcon(isCurrent, isReached) {
+      const size = isCurrent ? 20 : 15;
+      const fill = isReached ? '#E06D3B' : '#0F141C';
+      const stroke = isCurrent ? '#F5F2EB' : '#E06D3B';
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8" fill="${fill}" stroke="${stroke}" stroke-width="3" />
+        </svg>
+      `;
+      return new H.map.Icon(svg, {
+        anchor: { x: size / 2, y: size / 2 }
+      });
+    }
+
+    /**
+     * Creates the rotating H.map.DomMarker element for the moving vehicle along the route.
+     */
+    function createVehicleDomElement() {
+      const wrapper = document.createElement('div');
+      wrapper.id = 'here-vehicle-dom';
+      wrapper.style.cssText = `
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform: rotate(0deg);
+        pointer-events: none;
+      `;
+      wrapper.innerHTML = `
+        <div style="position:absolute;width:28px;height:28px;border-radius:9999px;background:rgba(224,109,59,0.28);"></div>
+        <svg width="22" height="22" viewBox="0 0 24 24" style="position:relative;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.7));">
+          <polygon points="21,12 5,4 8.5,12 5,20" fill="#E06D3B" stroke="#F5F2EB" stroke-width="1.8" stroke-linejoin="round" />
+        </svg>
+      `;
+      return wrapper;
+    }
+
+    /**
+     * Tears down any existing HERE Map instance cleanly before re-initializing.
+     */
+    function destroyHereMap() {
+      if (hereMap) {
+        try {
+          hereMap.dispose();
+        } catch (err) {
+          console.warn('Error disposing HERE map:', err);
+        }
+      }
+      herePlatform = null;
+      hereMap = null;
+      hereBehavior = null;
+      hereUi = null;
+      hereDefaultLayers = null;
+      hereRouteLines.clear();
+      hereProgressLine = null;
+      hereVehicleDomMarker = null;
+      hereWaypointMarkers = [];
+    }
+
+    /**
+     * Initializes HERE Maps API v3.2 using the saved API key.
+     * Falls back smoothly to the offline HTML5 canvas if HERE SDK is unavailable or key is rejected.
+     */
+    function initHereMapEngine(apiKey) {
+      if (!apiKey || typeof H === 'undefined' || !H.service || !H.Map) {
+        activateDemoCanvas('No HERE API key configured — running Demo / Offline Canvas.');
+        return false;
+      }
+
+      try {
+        destroyHereMap();
+        state.useHereEngine = true;
+
+        const mapEl = document.getElementById('map-canvas');
+        const demoEl = document.getElementById('demo-canvas');
+        mapEl.style.display = 'block';
+        demoEl.style.display = 'none';
+
+        herePlatform = new H.service.Platform({ apikey: apiKey });
+        hereDefaultLayers = herePlatform.createDefaultLayers();
+
+        const initialBaseLayer = getHereBaseLayer(state.mapLayer);
+        hereMap = new H.Map(mapEl, initialBaseLayer, {
+          center: { lat: -27.5, lng: 135.5 },
+          zoom: 4.2,
+          pixelRatio: window.devicePixelRatio || 1
+        });
+
+        hereBehavior = new H.mapevents.Behavior(new H.mapevents.MapEvents(hereMap));
+        hereUi = H.ui.UI.createDefault(hereMap, hereDefaultLayers);
+
+        // Plot all 7 DM's Travel routes using H.geo.LineString and H.map.Polyline
+        ROUTES.forEach((route) => {
+          const lineString = createHereLineString(route.coords);
+          const polyline = new H.map.Polyline(lineString, {
+            style: {
+              strokeColor: 'rgba(52, 168, 134, 0.72)',
+              lineWidth: 3.5,
+              lineDash: route.filterGroup === '2016-2019' ? [6, 6] : undefined
+            }
+          });
+          polyline.setData({ routeId: route.id });
+          polyline.addEventListener('tap', () => {
+            selectRoute(route.id, true);
+          });
+          hereMap.addObject(polyline);
+          hereRouteLines.set(route.id, polyline);
+        });
+
+        // Progressive completed route trail
+        hereProgressLine = new H.map.Polyline(createHereLineString([ROUTES[0].coords[0]]), {
+          style: {
+            strokeColor: '#E06D3B',
+            lineWidth: 6
+          }
+        });
+        hereMap.addObject(hereProgressLine);
+
+        // Moving vehicle H.map.DomMarker
+        const startPt = ROUTES[0].coords[0];
+        hereVehicleDomMarker = new H.map.DomMarker(
+          { lat: startPt[0], lng: startPt[1] },
+          { element: createVehicleDomElement() }
+        );
+        hereMap.addObject(hereVehicleDomMarker);
+
+        // Listen for HERE map errors (e.g. invalid API key / unauthorized tiles)
+        hereMap.addEventListener('maperror', (ev) => {
+          console.warn('HERE map error event:', ev);
+        });
+
+        updateEngineBadge();
+        updateHereRouteStyles();
+        updateMotionOnActiveEngine();
+        return true;
+      } catch (err) {
+        console.error('Failed to initialize HERE Maps v3.2:', err);
+        activateDemoCanvas('Could not initialize HERE Map — switched to Demo Canvas.');
+        return false;
+      }
+    }
+
+    /**
+     * Resolves the requested map layer ('normal' | 'terrain' | 'satellite') from HERE v3.2 defaultLayers.
+     */
+    function getHereBaseLayer(layerKey) {
+      if (!hereDefaultLayers) return null;
+      if (layerKey === 'satellite') {
+        return (
+          (hereDefaultLayers.raster && hereDefaultLayers.raster.satellite && hereDefaultLayers.raster.satellite.map) ||
+          (hereDefaultLayers.vector && hereDefaultLayers.vector.normal && hereDefaultLayers.vector.normal.map)
+        );
+      }
+      if (layerKey === 'terrain') {
+        return (
+          (hereDefaultLayers.raster && hereDefaultLayers.raster.terrain && hereDefaultLayers.raster.terrain.map) ||
+          (hereDefaultLayers.vector && hereDefaultLayers.vector.normal && hereDefaultLayers.vector.normal.map)
+        );
+      }
+      return (
+        (hereDefaultLayers.vector && hereDefaultLayers.vector.normal && hereDefaultLayers.vector.normal.map) ||
+        (hereDefaultLayers.raster && hereDefaultLayers.raster.normal && hereDefaultLayers.raster.normal.map)
+      );
+    }
+
+    /**
+     * Switches the active base map layer across HERE Maps v3.2 or Demo Canvas.
+     */
+    function setMapLayer(layerKey) {
+      state.mapLayer = layerKey;
+      renderLayerSwitcher();
+
+      if (state.useHereEngine && hereMap && hereDefaultLayers) {
+        const nextLayer = getHereBaseLayer(layerKey);
+        if (nextLayer) {
+          hereMap.setBaseLayer(nextLayer);
+        }
+      } else {
+        drawDemoCanvas();
+      }
+    }
+
+    /**
+     * Updates HERE polyline styles for active year filter and selected route.
+     */
+    function updateHereRouteStyles() {
+      if (!state.useHereEngine || !hereMap) return;
+      const visibleIds = new Set(getFilteredRoutes().map((r) => r.id));
+      const selected = getSelectedRoute();
+
+      ROUTES.forEach((route) => {
+        const polyline = hereRouteLines.get(route.id);
+        if (!polyline) return;
+
+        const isVisible = visibleIds.has(route.id);
+        const isSelected = selected && route.id === selected.id;
+
+        if (isSelected && isVisible) {
+          polyline.setStyle({
+            strokeColor: 'rgba(224, 109, 59, 0.45)',
+            lineWidth: 4.5,
+            lineDash: undefined
+          });
+        } else if (isVisible) {
+          polyline.setStyle({
+            strokeColor: 'rgba(52, 168, 134, 0.72)',
+            lineWidth: 3.2,
+            lineDash: route.filterGroup === '2016-2019' ? [6, 6] : undefined
+          });
+        } else {
+          polyline.setStyle({
+            strokeColor: 'rgba(148, 163, 184, 0.16)',
+            lineWidth: 2,
+            lineDash: undefined
+          });
+        }
+      });
+    }
+
+    /**
+     * Syncs progressive polyline, H.map.DomMarker vehicle position/rotation, and H.map.Marker waypoints on HERE Map.
+     */
+    function updateHereMotion() {
+      if (!state.useHereEngine || !hereMap) return;
+
+      const route = getSelectedRoute();
+      const sampled = sampleRouteAtProgress(route.coords, state.progressPct);
+
+      if (hereProgressLine) {
+        hereProgressLine.setGeometry(createHereLineString(sampled.trailCoords));
+      }
+
+      if (hereVehicleDomMarker) {
+        hereVehicleDomMarker.setGeometry({
+          lat: sampled.latLng[0],
+          lng: sampled.latLng[1]
+        });
+        const domEl = document.getElementById('here-vehicle-dom');
+        if (domEl) {
+          domEl.style.transform = `rotate(${sampled.headingDeg}deg)`;
+        }
+      }
+
+      // Rebuild clickable H.map.Marker waypoint pins for the active route
+      hereWaypointMarkers.forEach((marker) => {
+        try {
+          hereMap.removeObject(marker);
+        } catch (e) {
+          // ignore if already removed
+        }
+      });
+      hereWaypointMarkers = [];
+
+      (route.stops || []).forEach((stop, idx) => {
+        const stopSample = sampleRouteAtProgress(route.coords, stop.pct);
+        const isCurrent = idx === state.activeStopIndex;
+        const isReached = state.progressPct >= stop.pct;
+
+        const marker = new H.map.Marker(
+          { lat: stopSample.latLng[0], lng: stopSample.latLng[1] },
+          { icon: createWaypointMarkerIcon(isCurrent, isReached) }
+        );
+        marker.addEventListener('tap', () => {
+          jumpToStop(idx);
+        });
+        hereMap.addObject(marker);
+        hereWaypointMarkers.push(marker);
+      });
+    }
+
+    /**
+     * Pans / zooms the active map engine to frame a route cleanly.
+     */
+    function focusMapOnRoute(route) {
+      if (!route || !route.coords || route.coords.length === 0) return;
+
+      if (state.useHereEngine && hereMap) {
+        try {
+          const bbox = H.geo.Rect.fromLatLngArray(
+            route.coords.map(([lat, lng]) => ({ lat, lng }))
+          );
+          hereMap.getViewModel().setLookAtData({ bounds: bbox }, true);
+        } catch (err) {
+          const first = route.coords[0];
+          hereMap.setCenter({ lat: first[0], lng: first[1] }, true);
+        }
+      } else {
+        let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+        route.coords.forEach(([lat, lng]) => {
+          if (lat < minLat) minLat = lat;
+          if (lat > maxLat) maxLat = lat;
+          if (lng < minLng) minLng = lng;
+          if (lng > maxLng) maxLng = lng;
+        });
+        demoViewport.centerLat = (minLat + maxLat) / 2;
+        demoViewport.centerLng = (minLng + maxLng) / 2;
+        const span = Math.max(maxLat - minLat, maxLng - minLng, 2.5);
+        demoViewport.zoom = Math.max(0.9, Math.min(3.2, 11.5 / span));
+        drawDemoCanvas();
+      }
+    }
+
+    /**
+     * Activates the Demo / Offline HTML5 Canvas fallback so the prototype works without an API key.
+     */
+    function activateDemoCanvas(feedbackMessage = '') {
+      destroyHereMap();
+      state.useHereEngine = false;
+
+      const mapEl = document.getElementById('map-canvas');
+      const demoEl = document.getElementById('demo-canvas');
+      mapEl.style.display = 'none';
+      demoEl.style.display = 'block';
+
+      demoCanvas = demoEl;
+      demoCtx = demoCanvas.getContext('2d');
+      resizeDemoCanvas();
+      updateEngineBadge();
+      drawDemoCanvas();
+
+      if (feedbackMessage) {
+        const fb = document.getElementById('api-modal-feedback');
+        if (fb) fb.textContent = feedbackMessage;
+      }
+    }
+
+    function resizeDemoCanvas() {
+      if (!demoCanvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      demoCanvas.width = Math.floor(w * dpr);
+      demoCanvas.height = Math.floor(h * dpr);
+      demoCanvas.style.width = `${w}px`;
+      demoCanvas.style.height = `${h}px`;
+      if (demoCtx) {
+        demoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    function geoToDemoScreen(lat, lng, width, height) {
+      const baseScale = Math.min(width, height) * 0.046 * demoViewport.zoom;
+      const x = width * 0.5 + (lng - demoViewport.centerLng) * baseScale;
+      const y = height * 0.52 - (lat - demoViewport.centerLat) * baseScale * 1.12;
+      return { x, y };
+    }
+
+    /**
+     * Renders the offline Demo Canvas with Normal / Terrain / Satellite styling,
+     * Australia/Tasmania graticule & landmass silhouette, all 7 routes, and animated vehicle.
+     */
+    function drawDemoCanvas() {
+      if (!demoCanvas || !demoCtx) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const ctx = demoCtx;
+
+      // Layer palette
+      let bgTop = '#0B1018', bgBottom = '#111A26', landFill = '#182230', landStroke = 'rgba(168,178,193,0.22)';
+      if (state.mapLayer === 'terrain') {
+        bgTop = '#121917'; bgBottom = '#1A2420'; landFill = '#223026'; landStroke = 'rgba(134,182,148,0.25)';
+      } else if (state.mapLayer === 'satellite') {
+        bgTop = '#070B12'; bgBottom = '#0D1522'; landFill = '#19232E'; landStroke = 'rgba(245,242,235,0.16)';
+      }
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, bgTop);
+      grad.addColorStop(1, bgBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle coordinate graticule lines
+      ctx.strokeStyle = 'rgba(245, 242, 235, 0.05)';
+      ctx.lineWidth = 1;
+      for (let lng = 110; lng <= 160; lng += 5) {
+        const p1 = geoToDemoScreen(-10, lng, w, h);
+        const p2 = geoToDemoScreen(-46, lng, w, h);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+      for (let lat = -10; lat >= -45; lat -= 5) {
+        const p1 = geoToDemoScreen(lat, 110, w, h);
+        const p2 = geoToDemoScreen(lat, 158, w, h);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+
+      // Simplified Australia & Tasmania polygon reference
+      const ausOutline = [
+        [-12.4, 130.8], [-11.5, 136.4], [-14.8, 135.6], [-17.5, 140.8],
+        [-10.7, 142.5], [-16.9, 145.8], [-23.8, 151.3], [-28.1, 153.5],
+        [-33.8, 151.3], [-37.5, 150.0], [-38.8, 146.4], [-38.0, 144.9],
+        [-35.6, 138.6], [-34.9, 135.9], [-31.7, 131.5], [-34.0, 122.0],
+        [-35.0, 117.9], [-31.9, 115.8], [-25.9, 113.5], [-21.8, 114.1],
+        [-17.9, 122.2], [-14.2, 126.5], [-12.4, 130.8]
+      ];
+      const tasOutline = [
+        [-40.8, 144.7], [-41.2, 147.2], [-42.9, 147.9], [-43.5, 146.1],
+        [-42.1, 145.1], [-40.8, 144.7]
+      ];
+
+      [ausOutline, tasOutline].forEach((poly) => {
+        ctx.beginPath();
+        poly.forEach(([lat, lng], idx) => {
+          const pt = geoToDemoScreen(lat, lng, w, h);
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = landFill;
+        ctx.fill();
+        ctx.strokeStyle = landStroke;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      const visibleIds = new Set(getFilteredRoutes().map((r) => r.id));
+      const selected = getSelectedRoute();
+
+      // Draw all routes
+      ROUTES.forEach((route) => {
+        const isVisible = visibleIds.has(route.id);
+        const isSelected = selected && route.id === selected.id;
+
+        ctx.beginPath();
+        route.coords.forEach(([lat, lng], idx) => {
+          const pt = geoToDemoScreen(lat, lng, w, h);
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+
+        ctx.setLineDash(route.filterGroup === '2016-2019' ? [6, 6] : []);
+        if (isSelected && isVisible) {
+          ctx.strokeStyle = 'rgba(224, 109, 59, 0.42)';
+          ctx.lineWidth = 4;
+        } else if (isVisible) {
+          ctx.strokeStyle = 'rgba(52, 168, 134, 0.72)';
+          ctx.lineWidth = 3;
+        } else {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = 2;
+        }
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      if (!selected) return;
+
+      // Draw progressive trail + moving vehicle for active route
+      const sampled = sampleRouteAtProgress(selected.coords, state.progressPct);
+      if (sampled.trailCoords.length > 0) {
+        ctx.beginPath();
+        sampled.trailCoords.forEach(([lat, lng], idx) => {
+          const pt = geoToDemoScreen(lat, lng, w, h);
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.strokeStyle = '#E06D3B';
+        ctx.lineWidth = 5.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+
+      // Waypoint dots
+      (selected.stops || []).forEach((stop, idx) => {
+        const s = sampleRouteAtProgress(selected.coords, stop.pct);
+        const pt = geoToDemoScreen(s.latLng[0], s.latLng[1], w, h);
+        const isCurrent = idx === state.activeStopIndex;
+        const isReached = state.progressPct >= stop.pct;
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, isCurrent ? 7 : 5, 0, Math.PI * 2);
+        ctx.fillStyle = isReached ? '#E06D3B' : '#0F141C';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = isCurrent ? '#F5F2EB' : '#E06D3B';
+        ctx.stroke();
+      });
+
+      // Moving vehicle arrow
+      const vPt = geoToDemoScreen(sampled.latLng[0], sampled.latLng[1], w, h);
+      ctx.save();
+      ctx.translate(vPt.x, vPt.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(224, 109, 59, 0.26)';
+      ctx.fill();
+
+      ctx.rotate((sampled.headingDeg * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-7, -7);
+      ctx.lineTo(-3.5, 0);
+      ctx.lineTo(-7, 7);
+      ctx.closePath();
+      ctx.fillStyle = '#E06D3B';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#F5F2EB';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * Dispatches motion updates to whichever map engine is currently active.
+     */
+    function updateMotionOnActiveEngine() {
+      if (state.useHereEngine) {
+        updateHereMotion();
+      } else {
+        drawDemoCanvas();
+      }
+    }
+
+    /**
+     * Updates engine status badge and button labels in the top-left bar.
+     */
+    function updateEngineBadge() {
+      const badge = document.getElementById('engine-mode-badge');
+      const dot = document.getElementById('engine-status-dot');
+      const toggleBtn = document.getElementById('demo-toggle-btn');
+
+      if (state.useHereEngine) {
+        badge.textContent = 'HERE v3.2 Live';
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-ember/25 text-ember border border-ember/50';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-pine shadow-[0_0_8px_#34A886]';
+        toggleBtn.textContent = 'Demo Canvas';
+      } else {
+        badge.textContent = 'Demo Canvas';
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-pine/20 text-pine border border-pine/40';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-ember shadow-[0_0_8px_#E06D3B]';
+        toggleBtn.textContent = state.hereApiKey ? 'Load HERE Map' : 'Set HERE Key';
+      }
+    }
+
+    function toggleDemoFallback() {
+      if (state.useHereEngine) {
+        localStorage.setItem(STORAGE_KEY_FORCE_DEMO, '1');
+        activateDemoCanvas();
+      } else if (state.hereApiKey) {
+        localStorage.removeItem(STORAGE_KEY_FORCE_DEMO);
+        initHereMapEngine(state.hereApiKey);
+      } else {
+        openApiKeyModal();
+      }
+    }
+
+    // API Key Modal controls
+    function openApiKeyModal() {
+      const modal = document.getElementById('api-key-modal');
+      const input = document.getElementById('here-api-key-input');
+      const fb = document.getElementById('api-modal-feedback');
+      input.value = state.hereApiKey || '';
+      fb.textContent = state.hereApiKey
+        ? 'Saved key found in localStorage.'
+        : 'Tip: You can test immediately with the Demo / Offline Canvas fallback.';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 40);
+    }
+
+    function closeApiKeyModal() {
+      const modal = document.getElementById('api-key-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveAndApplyApiKey() {
+      const input = document.getElementById('here-api-key-input');
+      const fb = document.getElementById('api-modal-feedback');
+      const trimmed = (input.value || '').trim();
+      if (!trimmed) {
+        fb.textContent = 'Please enter a HERE API key or choose Demo / Offline Canvas.';
+        return;
+      }
+      state.hereApiKey = trimmed;
+      localStorage.setItem(STORAGE_KEY_API, trimmed);
+      localStorage.removeItem(STORAGE_KEY_FORCE_DEMO);
+      const ok = initHereMapEngine(trimmed);
+      if (ok) {
+        closeApiKeyModal();
+      }
+    }
+
+    function clearSavedApiKey() {
+      state.hereApiKey = '';
+      localStorage.removeItem(STORAGE_KEY_API);
+      localStorage.setItem(STORAGE_KEY_FORCE_DEMO, '1');
+      const input = document.getElementById('here-api-key-input');
+      if (input) input.value = '';
+      activateDemoCanvas('Cleared HERE API key — using Demo / Offline Canvas.');
+    }
+
+    function activateDemoModeFromModal() {
+      localStorage.setItem(STORAGE_KEY_FORCE_DEMO, '1');
+      activateDemoCanvas();
+      closeApiKeyModal();
+    }
+
+    /**
+     * Stops active route animation loop.
+     */
+    function stopAnimation() {
+      state.isPlaying = false;
+      lastFrameTime = null;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      renderTripOverlay();
+    }
+
+    /**
+     * Starts smooth requestAnimationFrame movement along the active route.
+     */
+    function startAnimation() {
+      if (state.progressPct >= 100) {
+        state.progressPct = 0;
+      }
+      state.isPlaying = true;
+      lastFrameTime = performance.now();
+      renderTripOverlay();
+
+      function tick(now) {
+        if (!state.isPlaying) return;
+        if (lastFrameTime === null) lastFrameTime = now;
+        const dt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+
+        state.progressPct = Math.min(
+          100,
+          state.progressPct + dt * BASE_PCT_PER_SECOND * state.speedMultiplier
+        );
+
+        syncStopToProgress();
+        updateMotionOnActiveEngine();
+        renderTripOverlay();
+
+        if (state.progressPct >= 100) {
+          stopAnimation();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function togglePlayPause() {
+      if (state.isPlaying) {
+        stopAnimation();
+      } else {
+        startAnimation();
+      }
+    }
+
+    function replayRoute() {
+      stopAnimation();
+      state.progressPct = 0;
+      state.activeStopIndex = 0;
+      updateMotionOnActiveEngine();
+      renderTripOverlay();
+      startAnimation();
+    }
+
+    function toggleSpeed() {
+      state.speedMultiplier = state.speedMultiplier === 1 ? 2 : 1;
+      renderTripOverlay();
+    }
+
+    function handleScrub(value) {
+      stopAnimation();
+      state.progressPct = Math.max(0, Math.min(100, parseFloat(value) || 0));
+      syncStopToProgress();
+      updateMotionOnActiveEngine();
+      renderTripOverlay();
+    }
+
+    function jumpToStop(idx) {
+      const route = getSelectedRoute();
+      if (!route.stops || !route.stops[idx]) return;
+      stopAnimation();
+      state.activeStopIndex = idx;
+      state.progressPct = route.stops[idx].pct;
+      updateMotionOnActiveEngine();
+      renderTripOverlay();
+    }
+
+    function syncStopToProgress() {
+      const route = getSelectedRoute();
+      if (!route.stops || route.stops.length === 0) return;
+      let idx = 0;
+      for (let i = 0; i < route.stops.length; i++) {
+        if (state.progressPct >= route.stops[i].pct) {
+          idx = i;
+        }
+      }
+      state.activeStopIndex = idx;
+    }
+
+    /**
+     * Updates active year filter and keeps a valid route selected.
+     */
+    function setYearFilter(yearId) {
+      stopAnimation();
+      state.activeYear = yearId;
+      const visible = getFilteredRoutes();
+      if (visible.length > 0 && !visible.some((r) => r.id === state.selectedRouteId)) {
+        state.selectedRouteId = visible[0].id;
+      }
+      state.progressPct = 0;
+      state.activeStopIndex = 0;
+      renderYearFilters();
+      renderRouteStrip();
+      updateHereRouteStyles();
+      updateMotionOnActiveEngine();
+      renderTripOverlay();
+    }
+
+    /**
+     * Selects a route, resets motion to 0%, and pans/animates the map to the route.
+     */
+    function selectRoute(routeId, shouldPan = true) {
+      stopAnimation();
+      state.selectedRouteId = routeId;
+      state.progressPct = 0;
+      state.activeStopIndex = 0;
+
+      const route = ROUTES.find((r) => r.id === routeId);
+      if (route && state.activeYear !== 'all' && route.filterGroup !== state.activeYear) {
+        state.activeYear = 'all';
+        renderYearFilters();
+      }
+
+      renderRouteStrip();
+      updateHereRouteStyles();
+      updateMotionOnActiveEngine();
+      renderTripOverlay();
+
+      if (shouldPan && route) {
+        focusMapOnRoute(route);
+      }
+    }
+
+    /**
+     * Renders top-right year filter pills.
+     */
+    function renderYearFilters() {
+      const container = document.getElementById('year-filter-bar');
+      container.innerHTML = YEAR_FILTERS.map((f) => {
+        const active = state.activeYear === f.id;
+        return `
+          <button
+            type="button"
+            onclick="setYearFilter('${f.id}')"
+            aria-pressed="${active}"
+            class="px-2.5 py-1 rounded-lg font-mono text-xs transition-all shrink-0 cursor-pointer ${
+              active
+                ? 'bg-ember text-bone font-semibold shadow-[0_0_12px_rgba(224,109,59,0.45)]'
+                : 'text-fog hover:text-bone hover:bg-white/10'
+            }"
+          >
+            ${f.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Highlights the active map layer button (Normal, Terrain, Satellite).
+     */
+    function renderLayerSwitcher() {
+      document.querySelectorAll('.layer-btn').forEach((btn) => {
+        const isActive = btn.dataset.layer === state.mapLayer;
+        btn.className = `layer-btn px-2.5 py-1 rounded-lg font-mono text-xs transition cursor-pointer ${
+          isActive
+            ? 'bg-bone text-obsidian font-semibold'
+            : 'text-fog hover:text-bone hover:bg-white/10'
+        }`;
+      });
+    }
+
+    /**
+     * Renders the floating route selector pill bar.
+     */
+    function renderRouteStrip() {
+      const container = document.getElementById('route-selector-strip');
+      const visible = getFilteredRoutes();
+      const selected = getSelectedRoute();
+
+      if (visible.length === 0) {
+        container.innerHTML = `<span class="font-mono text-xs text-fog px-2">No routes for selected year.</span>`;
+        return;
+      }
+
+      container.innerHTML = visible
+        .map((route) => {
+          const active = selected && route.id === selected.id;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              onclick="selectRoute('${route.id}', true)"
+              class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition-all shrink-0 cursor-pointer flex items-center gap-2 ${
+                active
+                  ? 'bg-bone text-obsidian font-semibold shadow-sm'
+                  : 'bg-white/5 text-bone/85 hover:bg-white/12 border border-white/10'
+              }"
+            >
+              <span class="font-mono text-[11px] ${active ? 'text-ember font-bold' : 'text-pine'}">
+                ${route.year}
+              </span>
+              <span>${route.shortLabel}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Renders the floating bottom playback & trip card overlay.
+     */
+    function renderTripOverlay() {
+      const container = document.getElementById('trip-overlay-card');
+      const route = getSelectedRoute();
+      const roundedPct = Math.round(state.progressPct);
+      const stops = route.stops || [];
+      const currentStop = stops[state.activeStopIndex] || stops[0];
+
+      const playLabel = state.isPlaying
+        ? 'Pause'
+        : state.progressPct > 0 && state.progressPct < 100
+        ? 'Resume'
+        : 'Play';
+
+      container.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-white/10">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-ember/20 text-ember border border-ember/40">
+                ${route.year}
+              </span>
+              <span class="font-mono text-[11px] text-pine truncate">
+                ${route.corridor}
+              </span>
+              <span class="hidden sm:inline font-mono text-[11px] text-fog">
+                · ${route.sampleMeta}
+              </span>
+            </div>
+            <h2 class="font-serif text-xl sm:text-2xl text-bone leading-tight truncate">
+              ${route.title}
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <a
+              href="${route.url}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bone text-obsidian font-mono text-xs font-semibold hover:bg-ember hover:text-bone transition-colors"
+            >
+              <span>Route Log</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Playback Controls + Scrubber -->
+        <div class="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="togglePlayPause()"
+              class="px-3 py-1.5 rounded-xl bg-ember text-bone font-mono text-xs font-semibold hover:brightness-110 transition cursor-pointer"
+            >
+              ${state.isPlaying ? '❚❚' : '▶'} ${playLabel}
+            </button>
+            <button
+              type="button"
+              onclick="replayRoute()"
+              title="Replay route from start"
+              class="px-2.5 py-1.5 rounded-xl bg-white/8 text-bone border border-white/12 font-mono text-xs hover:bg-white/15 transition cursor-pointer"
+            >
+              ↺ Replay
+            </button>
+            <button
+              type="button"
+              onclick="toggleSpeed()"
+              title="Toggle playback speed"
+              class="px-2.5 py-1.5 rounded-xl bg-white/8 text-bone border border-white/12 font-mono text-xs font-semibold hover:bg-white/15 transition cursor-pointer"
+            >
+              ${state.speedMultiplier}x
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2.5 flex-1 min-w-0">
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="0.5"
+              value="${state.progressPct}"
+              oninput="handleScrub(this.value)"
+              aria-label="Route journey progress scrubber"
+              class="route-scrubber w-full"
+            />
+            <span class="font-mono text-xs font-semibold text-ember w-10 text-right shrink-0">
+              ${roundedPct}%
+            </span>
+          </div>
+        </div>
+
+        <!-- Waypoint Jump Chips + Active Leg Note -->
+        <div class="mt-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            ${stops
+              .map((stop, idx) => {
+                const isSelected = idx === state.activeStopIndex;
+                const isReached = state.progressPct >= stop.pct;
+                return `
+                  <button
+                    type="button"
+                    onclick="jumpToStop(${idx})"
+                    class="px-2.5 py-1 rounded-full font-mono text-[11px] whitespace-nowrap transition cursor-pointer shrink-0 ${
+                      isSelected
+                        ? 'bg-ember text-bone font-semibold'
+                        : isReached
+                        ? 'bg-pine/20 text-pine border border-pine/40 hover:bg-pine/30'
+                        : 'bg-white/5 text-fog border border-white/10 hover:text-bone'
+                    }"
+                  >
+                    ${stop.pct}% · ${stop.name}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+
+          <p class="text-xs text-fog/95 truncate lg:max-w-md">
+            ${currentStop ? `<span class="text-bone font-medium">${currentStop.name}:</span> ${currentStop.note}` : route.summary}
+          </p>
+        </div>
+      `;
+    }
+
+    // Attach drag/zoom helpers for offline Demo Canvas mode
+    function bindDemoCanvasEvents() {
+      const canvas = document.getElementById('demo-canvas');
+      if (!canvas) return;
+
+      canvas.addEventListener('mousedown', (e) => {
+        demoViewport.isDragging = true;
+        demoViewport.lastX = e.clientX;
+        demoViewport.lastY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!demoViewport.isDragging || state.useHereEngine) return;
+        const dx = e.clientX - demoViewport.lastX;
+        const dy = e.clientY - demoViewport.lastY;
+        demoViewport.lastX = e.clientX;
+        demoViewport.lastY = e.clientY;
+        const scale = Math.min(window.innerWidth, window.innerHeight) * 0.046 * demoViewport.zoom;
+        demoViewport.centerLng -= dx / scale;
+        demoViewport.centerLat += dy / (scale * 1.12);
+        drawDemoCanvas();
+      });
+
+      window.addEventListener('mouseup', () => {
+        demoViewport.isDragging = false;
+      });
+
+      canvas.addEventListener(
+        'wheel',
+        (e) => {
+          if (state.useHereEngine) return;
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.15 : 0.87;
+          demoViewport.zoom = Math.max(0.7, Math.min(5.0, demoViewport.zoom * factor));
+          drawDemoCanvas();
+        },
+        { passive: false }
+      );
+
+      window.addEventListener('resize', () => {
+        if (state.useHereEngine && hereMap) {
+          hereMap.getViewPort().resize();
+        } else {
+          resizeDemoCanvas();
+          drawDemoCanvas();
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      state.hereApiKey = localStorage.getItem(STORAGE_KEY_API) || '';
+      const forceDemo = localStorage.getItem(STORAGE_KEY_FORCE_DEMO) === '1';
+
+      renderYearFilters();
+      renderLayerSwitcher();
+      renderRouteStrip();
+      renderTripOverlay();
+      bindDemoCanvasEvents();
+
+      if (state.hereApiKey && !forceDemo) {
+        initHereMapEngine(state.hereApiKey);
+      } else {
+        activateDemoCanvas();
+      }
+    });
+  </script>
+</body>
+</html>
