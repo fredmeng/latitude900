@@ -715,12 +715,15 @@
         // Plot all 7 DM's Travel routes using H.geo.LineString and H.map.Polyline
         ROUTES.forEach((route) => {
           const lineString = createHereLineString(route.coords);
+          const styleOpts = {
+            strokeColor: 'rgba(52, 168, 134, 0.72)',
+            lineWidth: 3.5
+          };
+          if (route.filterGroup === '2016-2019') {
+            styleOpts.lineDash = [6, 6];
+          }
           const polyline = new H.map.Polyline(lineString, {
-            style: {
-              strokeColor: 'rgba(52, 168, 134, 0.72)',
-              lineWidth: 3.5,
-              lineDash: route.filterGroup === '2016-2019' ? [6, 6] : undefined
-            }
+            style: styleOpts
           });
           polyline.setData({ routeId: route.id });
           polyline.addEventListener('tap', () => {
@@ -833,19 +836,19 @@
           polyline.setStyle({
             strokeColor: 'rgba(224, 109, 59, 0.45)',
             lineWidth: 4.5,
-            lineDash: undefined
+            lineDash: []
           });
         } else if (isVisible) {
           polyline.setStyle({
             strokeColor: 'rgba(52, 168, 134, 0.72)',
             lineWidth: 3.2,
-            lineDash: route.filterGroup === '2016-2019' ? [6, 6] : undefined
+            lineDash: route.filterGroup === '2016-2019' ? [6, 6] : []
           });
         } else {
           polyline.setStyle({
             strokeColor: 'rgba(148, 163, 184, 0.16)',
             lineWidth: 2,
-            lineDash: undefined
+            lineDash: []
           });
         }
       });
