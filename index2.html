@@ -151,7 +151,7 @@
 
     /* Position HERE UI controls cleanly above bottom trip card */
     .H_ui .H_l_bottom.H_r_right {
-      bottom: 196px !important;
+      bottom: 204px !important;
       right: 16px !important;
     }
   </style>
@@ -162,17 +162,9 @@
   <canvas id="demo-canvas" aria-label="Offline demo map canvas fallback for Australia and Tasmania routes"></canvas>
   <div class="map-vignette" aria-hidden="true"></div>
 
-  <!-- Top Floating Controls: Top-Left Brand + HERE API Key Setup, Top-Right Year Filters + Layer Switcher, Route Selector Strip -->
+  <!-- Top Floating Controls -->
   <div class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-20 pointer-events-none flex flex-col gap-2.5 max-w-[1600px] mx-auto">
     <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
-      <!-- Top-Left: DM's Travel Title & HERE API Key Setup Button -->
-      <div class="pointer-events-auto glass-panel rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-2.5 self-start max-w-full">
-        <div class="flex items-center gap-2">
-          <span id="engine-status-dot" class="w-2.5 h-2.5 rounded-full bg-ember shadow-[0_0_8px_#E06D3B]"></span>
-          <h1 class="font-serif text-xl sm:text-2xl text-bone leading-none tracking-tight">
-            DM&apos;s Travel
-          </h1>
-          <span class="hidden sm:inline font-mono text-[11px] text-fog/85 px-2 py-0.5 rounded-md bg-white/5 border border-white/10">
       <!-- Top-Left: DM's Travel Title & Engine Toggle -->
       <div class="pointer-events-auto glass-panel rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-2.5 self-start max-w-full">
         <div class="flex items-center gap-2">
@@ -189,6 +181,10 @@
           Demo Canvas
         </span>
 
+        <span id="dataset-status-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-fog border border-white/10 font-mono">
+          Dataset: Ready
+        </span>
+
         <button
           type="button"
           id="demo-toggle-btn"
@@ -199,7 +195,7 @@
         </button>
       </div>
 
-      <!-- Top-Right: Year Filter Pills & Map Layer Switcher (Normal, Terrain, Satellite) -->
+      <!-- Top-Right: Year Filter Pills & Map Layer Switcher -->
       <div class="pointer-events-auto glass-panel rounded-2xl px-3 py-2 flex flex-wrap items-center gap-2 self-start xl:self-end max-w-full">
         <div id="year-filter-bar" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5" role="group" aria-label="Filter routes by year">
           <!-- Populated dynamically via JS -->
@@ -258,35 +254,134 @@
 
   <script>
     /**
-     * Real geographic road/expedition coordinates ([lat, lng]) across Australia & Tasmania
-     * for all 7 routes on latitude900.com/dm/.
+     * External dataset registry & file paths for individual travel routes.
+     * Each external dataset file sets `window.DM_TRAVEL_DATASETS[id] = { meta, coords, ... }`.
+     */
+    window.DM_TRAVEL_DATASETS = window.DM_TRAVEL_DATASETS || {};
+
+    const DATASET_FILES = {
+      'sydney-to-melbourne-2026': './data/2026_sydney_to_melbourne.js'
+    };
+
+    const loadedDatasetScripts = new Map();
+    const datasetLoadStatus = new Map();
+
+    /**
+     * Built-in fallback coordinates used if an external dataset file cannot be fetched
+     * (e.g., opened directly via file:// without a local HTTP server).
+     */
+    const FALLBACK_COORDS_BY_ROUTE = {
+      'sydney-to-melbourne-2026': [
+        [-33.8804, 151.1155, 'Croydon 克羅伊登'],
+        [-37.0628, 149.9044, 'Eden 伊登'],
+        [-37.8767, 147.9800, 'Lakes Entrance 萊克斯恩特倫斯'],
+        [-38.6947, 146.4528, 'Port Welshpool 威爾士浦港'],
+        [-37.8136, 144.9631, 'Melbourne 墨爾本'],
+        [-38.14667, 144.36869, 'Geelong 吉朗'],
+        [-38.66212, 143.10466, '12 Apostles 十二門徒岩'],
+        [-38.3828, 142.4844, 'Warrnambool 沃納姆堡'],
+        [-37.5622, 143.8503, 'Ballarat 巴拉瑞特'],
+        [-36.7570, 144.2794, 'Bendigo 本迪戈'],
+        [-36.1306, 144.7508, 'Echuca 伊丘卡'],
+        [-35.1089, 147.3598, 'Wagga Wagga 沃加沃加'],
+        [-33.8804, 151.1155, 'Croydon 克羅伊登']
+      ],
+      'tasmania-2025': [
+        [-41.1789, 146.3514, 'Devonport'],
+        [-41.4332, 147.1441, 'Launceston'],
+        [-41.3569, 148.2826, 'St Helens'],
+        [-42.1333, 148.3000, 'Coles Bay'],
+        [-42.8821, 147.3272, 'Hobart'],
+        [-42.1667, 145.3333, 'Strahan'],
+        [-41.1789, 146.3514, 'Devonport']
+      ],
+      'sydney-to-armidale-2025': [
+        [-33.8688, 151.2093, 'Sydney'],
+        [-33.5667, 151.1167, 'Hawkesbury'],
+        [-32.7333, 151.5500, 'Maitland'],
+        [-32.1667, 150.8833, 'Muswellbrook'],
+        [-31.4333, 150.9333, 'Tamworth'],
+        [-30.5136, 151.6657, 'Armidale']
+      ],
+      'sydney-to-lightning-ridge-2024': [
+        [-33.8688, 151.2093, 'Sydney'],
+        [-33.7123, 150.3119, 'Blue Mountains'],
+        [-32.2431, 148.6033, 'Dubbo'],
+        [-31.2742, 149.2817, 'Coonabarabran'],
+        [-30.0258, 148.1189, 'Walgett'],
+        [-29.4300, 147.9775, 'Lightning Ridge']
+      ],
+      'sydney-to-nsw-south-coast-2023': [
+        [-33.8688, 151.2093, 'Sydney'],
+        [-34.4278, 150.8931, 'Wollongong'],
+        [-34.8780, 150.6003, 'Nowra'],
+        [-35.2667, 150.5167, 'Jervis Bay'],
+        [-35.7083, 150.1833, 'Batemans Bay'],
+        [-36.6789, 149.8406, 'Merimbula']
+      ],
+      'sydney-to-broken-hill-2023': [
+        [-33.8688, 151.2093, 'Sydney'],
+        [-33.4167, 149.5833, 'Bathurst'],
+        [-32.2431, 148.6033, 'Dubbo'],
+        [-31.5644, 147.1931, 'Nyngan'],
+        [-31.9647, 145.8364, 'Cobar'],
+        [-31.9539, 141.4539, 'Broken Hill']
+      ],
+      'latitude-900-project-2016-2019': [
+        [-33.8688, 151.2093, 'Sydney'],
+        [-35.2809, 149.1300, 'Canberra'],
+        [-36.9833, 149.9000, 'Bega'],
+        [-37.8136, 144.9631, 'Melbourne'],
+        [-34.9285, 138.6007, 'Adelaide'],
+        [-33.8688, 151.2093, 'Sydney']
+      ]
+    };
+
+    /**
+     * Builds waypoint stops directly from a route's coordinate list so every pinned
+     * location is selectable and shows its real name and coordinates.
+     */
+    function buildStopsFromCoords(coords, description) {
+      if (!Array.isArray(coords) || coords.length === 0) return [];
+      const lastIdx = Math.max(1, coords.length - 1);
+      return coords.map((pt, idx) => {
+        const pct = coords.length === 1 ? 0 : Math.round((idx / lastIdx) * 100);
+        const label = pt[2] || `Waypoint ${idx + 1}`;
+        return {
+          pct,
+          name: label,
+          lat: pt[0],
+          lng: pt[1],
+          note:
+            idx === 0
+              ? `Start: ${label} (${pt[0].toFixed(2)}, ${pt[1].toFixed(2)}). ${description}`
+              : idx === coords.length - 1
+              ? `Checkpoint ${idx + 1}: ${label} (${pt[0].toFixed(2)}, ${pt[1].toFixed(2)}).`
+              : `Leg ${idx}: ${label} (${pt[0].toFixed(2)}, ${pt[1].toFixed(2)}).`
+        };
+      });
+    }
+
+    /**
+     * Route metadata catalog for DM's Travel. Coordinates are populated from
+     * external dataset files (`routes/*.js`) or fallback entries.
      */
     const ROUTES = [
       {
         id: 'sydney-to-melbourne-2026',
-        title: 'Road Trip: Sydney to Melbourne',
-        shortLabel: 'Sydney → Melbourne',
+        title: 'Road Trip: Sydney to Melbourne (2026)',
+        shortLabel: 'Sydney ↔ Melbourne',
         year: '2026',
         filterGroup: '2026',
-        corridor: 'Hume / Inland Corridor · NSW → VIC',
-        sampleMeta: '~880 km · 3–5 days (sample)',
+        corridor: 'Coastal & Inland Loop · NSW & VIC',
+        sampleMeta: '13 pinned stops · 2026',
         url: 'https://latitude900.com/dm/',
-        summary: 'Overland drive south from Sydney Harbour across the Southern Highlands, Riverina, and Murray River into Melbourne.',
-        coords: [
-          [-33.8688, 151.2093], // Sydney
-          [-34.1650, 150.7150], // Picton / Razorback
-          [-34.7495, 149.7186], // Goulburn
-          [-35.1174, 147.3696], // Wagga Wagga
-          [-36.0737, 146.9135], // Albury-Wodonga (Murray)
-          [-36.7578, 144.2794], // Bendigo / Central VIC
-          [-37.8136, 144.9631]  // Melbourne
-        ],
-        stops: [
-          { pct: 0, name: 'Sydney', note: 'Departing Sydney basin south toward the Southern Highlands.' },
-          { pct: 32, name: 'Goulburn', note: 'Crossing the southern tablelands and rolling pastoral country.' },
-          { pct: 68, name: 'Albury-Wodonga', note: 'Spanning the Murray River border into northern Victoria.' },
-          { pct: 100, name: 'Melbourne', note: 'Arriving at Port Phillip & the Yarra corridor in Melbourne.' }
-        ]
+        summary: "A scenic coastal and inland drive through Australia's New South Wales and Victoria.",
+        coords: FALLBACK_COORDS_BY_ROUTE['sydney-to-melbourne-2026'],
+        stops: buildStopsFromCoords(
+          FALLBACK_COORDS_BY_ROUTE['sydney-to-melbourne-2026'],
+          "A scenic coastal and inland drive through Australia's New South Wales and Victoria."
+        )
       },
       {
         id: 'tasmania-2025',
@@ -295,24 +390,14 @@
         year: '2025',
         filterGroup: '2025',
         corridor: 'Island Circuit · Tasmania',
-        sampleMeta: '~1,420 km · 7–10 days (sample)',
+        sampleMeta: '7 pinned stops · 2025',
         url: 'https://latitude900.com/dm/',
         summary: 'Island road circuit linking northern Bass Strait arrival, east coast bays, southern reaches, and western highlands.',
-        coords: [
-          [-41.1789, 146.3514], // Devonport (North)
-          [-41.4332, 147.1441], // Launceston
-          [-41.3569, 148.2826], // St Helens / East Coast
-          [-42.1333, 148.3000], // Freycinet / Coles Bay
-          [-42.8821, 147.3272], // Hobart
-          [-42.1667, 145.3333], // Strahan / West Coast
-          [-41.1789, 146.3514]  // Return North Coast
-        ],
-        stops: [
-          { pct: 0, name: 'Devonport', note: 'Starting on Tasmania’s north coast along Bass Strait.' },
-          { pct: 35, name: 'East Coast Bays', note: 'Granite headlands, coastal inlets, and winding east coast roads.' },
-          { pct: 65, name: 'Hobart & South', note: 'Southern Derwent estuary and cool-temperate ranges.' },
-          { pct: 100, name: 'West Coast & North Return', note: 'Western wilds and highland runs closing the island loop.' }
-        ]
+        coords: FALLBACK_COORDS_BY_ROUTE['tasmania-2025'],
+        stops: buildStopsFromCoords(
+          FALLBACK_COORDS_BY_ROUTE['tasmania-2025'],
+          'Island road circuit across Tasmania.'
+        )
       },
       {
         id: 'sydney-to-armidale-2025',
@@ -321,23 +406,14 @@
         year: '2025',
         filterGroup: '2025',
         corridor: 'New England Corridor · NSW',
-        sampleMeta: '~485 km · 2–3 days (sample)',
+        sampleMeta: '6 pinned stops · 2025',
         url: 'https://latitude900.com/dm/',
         summary: 'Northbound climb from Sydney past the Hawkesbury and Hunter Valley up onto the New England Tablelands at Armidale.',
-        coords: [
-          [-33.8688, 151.2093], // Sydney
-          [-33.5667, 151.1167], // Hawkesbury / Brooklyn approach
-          [-32.7333, 151.5500], // Maitland / Lower Hunter
-          [-32.1667, 150.8833], // Muswellbrook / Upper Hunter
-          [-31.4333, 150.9333], // Tamworth / Moonbi approach
-          [-30.5136, 151.6657]  // Armidale
-        ],
-        stops: [
-          { pct: 0, name: 'Sydney', note: 'Heading north from Sydney toward the Hawkesbury river crossing.' },
-          { pct: 45, name: 'Hunter Valley', note: 'Rolling valley floor and river bends before the northern climb.' },
-          { pct: 76, name: 'Tamworth / Moonbi', note: 'Ascending the Moonbi Range toward high tableland country.' },
-          { pct: 100, name: 'Armidale', note: 'Arriving on the New England Tablelands around 1,000m elevation.' }
-        ]
+        coords: FALLBACK_COORDS_BY_ROUTE['sydney-to-armidale-2025'],
+        stops: buildStopsFromCoords(
+          FALLBACK_COORDS_BY_ROUTE['sydney-to-armidale-2025'],
+          'Northbound climb to Armidale.'
+        )
       },
       {
         id: 'sydney-to-lightning-ridge-2024',
@@ -346,23 +422,14 @@
         year: '2024',
         filterGroup: '2024',
         corridor: 'Far West / Black Soil Plains · NSW',
-        sampleMeta: '~725 km · 3–4 days (sample)',
+        sampleMeta: '6 pinned stops · 2024',
         url: 'https://latitude900.com/dm/',
         summary: 'Northwest route across the ranges and broad black-soil plains toward Lightning Ridge in far-northern NSW.',
-        coords: [
-          [-33.8688, 151.2093], // Sydney
-          [-33.7123, 150.3119], // Blue Mountains / Lithgow
-          [-32.2431, 148.6033], // Dubbo
-          [-31.2742, 149.2817], // Coonabarabran / Warrumbungles
-          [-30.0258, 148.1189], // Walgett
-          [-29.4300, 147.9775]  // Lightning Ridge
-        ],
-        stops: [
-          { pct: 0, name: 'Sydney', note: 'Setting out northwest toward the Blue Mountains & ranges.' },
-          { pct: 38, name: 'Dubbo', note: 'Crossing the Macquarie valley into broader western plains.' },
-          { pct: 74, name: 'Walgett', note: 'Wide black-soil horizons and far-northern river country.' },
-          { pct: 100, name: 'Lightning Ridge', note: 'Reaching opal diggings, mullock heaps, and artesian baths.' }
-        ]
+        coords: FALLBACK_COORDS_BY_ROUTE['sydney-to-lightning-ridge-2024'],
+        stops: buildStopsFromCoords(
+          FALLBACK_COORDS_BY_ROUTE['sydney-to-lightning-ridge-2024'],
+          'Northwest run to Lightning Ridge.'
+        )
       },
       {
         id: 'sydney-to-nsw-south-coast-2023',
@@ -371,23 +438,14 @@
         year: '2023',
         filterGroup: '2023',
         corridor: 'Princes / Coastal Corridor · NSW',
-        sampleMeta: '~420 km · 3–4 days (sample)',
+        sampleMeta: '6 pinned stops · 2023',
         url: 'https://latitude900.com/dm/',
         summary: 'Coastal drive south along NSW beaches, estuaries, and headlands from Sydney down toward the far south coast.',
-        coords: [
-          [-33.8688, 151.2093], // Sydney
-          [-34.4278, 150.8931], // Wollongong / Illawarra
-          [-34.8780, 150.6003], // Nowra / Shoalhaven
-          [-35.2667, 150.5167], // Jervis Bay / Huskisson
-          [-35.7083, 150.1833], // Batemans Bay
-          [-36.6789, 149.8406]  // Merimbula / Far South Coast
-        ],
-        stops: [
-          { pct: 0, name: 'Sydney', note: 'Heading south along the coastal fringe past Royal National Park.' },
-          { pct: 32, name: 'Shoalhaven / Jervis Bay', note: 'Coastal bays, white sand beaches, and tidal rivers.' },
-          { pct: 68, name: 'Batemans Bay', note: 'Estuary bridges, headland lookouts, and coastal forest.' },
-          { pct: 100, name: 'Far South Coast', note: 'Reaching southern bays and Sapphire Coast headlands.' }
-        ]
+        coords: FALLBACK_COORDS_BY_ROUTE['sydney-to-nsw-south-coast-2023'],
+        stops: buildStopsFromCoords(
+          FALLBACK_COORDS_BY_ROUTE['sydney-to-nsw-south-coast-2023'],
+          'Coastal drive along NSW South Coast.'
+        )
       },
       {
         id: 'sydney-to-broken-hill-2023',
@@ -396,23 +454,14 @@
         year: '2023',
         filterGroup: '2023',
         corridor: 'Barrier / Far West Outback · NSW',
-        sampleMeta: '~1,160 km · 4–6 days (sample)',
+        sampleMeta: '6 pinned stops · 2023',
         url: 'https://latitude900.com/dm/',
         summary: 'Long westbound overland haul across NSW into the arid far west and historic mining city of Broken Hill.',
-        coords: [
-          [-33.8688, 151.2093], // Sydney
-          [-33.4167, 149.5833], // Bathurst / Central Tablelands
-          [-32.2431, 148.6033], // Dubbo
-          [-31.5644, 147.1931], // Nyngan
-          [-31.9647, 145.8364], // Cobar
-          [-31.9539, 141.4539]  // Broken Hill
-        ],
-        stops: [
-          { pct: 0, name: 'Sydney', note: 'Departing west across the Blue Mountains and central tablelands.' },
-          { pct: 42, name: 'Nyngan', note: 'Transitioning from western slopes into drier outback plains.' },
-          { pct: 68, name: 'Cobar', note: 'Red earth, saltbush, and long straight far-west stretches.' },
-          { pct: 100, name: 'Broken Hill', note: 'Arriving in Broken Hill in the arid far west of NSW.' }
-        ]
+        coords: FALLBACK_COORDS_BY_ROUTE['sydney-to-broken-hill-2023'],
+        stops: buildStopsFromCoords(
+          FALLBACK_COORDS_BY_ROUTE['sydney-to-broken-hill-2023'],
+          'Westbound drive to Broken Hill.'
+        )
       },
       {
         id: 'latitude-900-project-2016-2019',
@@ -421,23 +470,14 @@
         year: '2016-2019',
         filterGroup: '2016-2019',
         corridor: 'Multi-Leg Overland Archive · SE Australia',
-        sampleMeta: 'Multi-year archive (2016–2019)',
+        sampleMeta: '6 pinned stops · 2016–2019',
         url: 'https://latitude900.com/',
         summary: 'Foundational 2016–2019 multi-leg travel project that established the Latitude 900 overland logbook archive.',
-        coords: [
-          [-33.8688, 151.2093], // Sydney origin
-          [-35.2809, 149.1300], // Canberra / ACT inland leg
-          [-36.9833, 149.9000], // South coast / Bega leg
-          [-37.8136, 144.9631], // Melbourne southern leg
-          [-34.9285, 138.6007], // Adelaide western leg
-          [-33.8688, 151.2093]  // Return arc
-        ],
-        stops: [
-          { pct: 0, name: '2016 Origin', note: 'Early multi-year road logs and route mapping experiments.' },
-          { pct: 35, name: '2017–2018 Corridors', note: 'Connecting inland tablelands, coastal runs, and southern routes.' },
-          { pct: 72, name: 'Western & Southern Legs', note: 'Expanding geographic reach across southeastern & southern Australia.' },
-          { pct: 100, name: '2019 Archive Base', note: 'Consolidating the multi-year series behind latitude900.com.' }
-        ]
+        coords: FALLBACK_COORDS_BY_ROUTE['latitude-900-project-2016-2019'],
+        stops: buildStopsFromCoords(
+          FALLBACK_COORDS_BY_ROUTE['latitude-900-project-2016-2019'],
+          'Multi-leg Latitude 900 archive.'
+        )
       }
     ];
 
@@ -473,15 +513,15 @@
     const hereRouteLines = new Map();
     let hereProgressLine = null;
     let hereVehicleDomMarker = null;
-    let hereWaypointMarkers = [];
+    let hereLocationPinMarkers = [];
 
     // Demo / Offline HTML5 Canvas fallback objects
     let demoCanvas = null;
     let demoCtx = null;
     const demoViewport = {
-      centerLat: -27.5,
-      centerLng: 135.5,
-      zoom: 1.0,
+      centerLat: -36.2,
+      centerLng: 147.2,
+      zoom: 2.1,
       isDragging: false,
       lastX: 0,
       lastY: 0
@@ -491,6 +531,98 @@
     let rafId = null;
     let lastFrameTime = null;
     const BASE_PCT_PER_SECOND = 13.5;
+
+    /**
+     * Applies a loaded external dataset ({ meta, coords, ... }) onto the matching route entry.
+     */
+    function applyDatasetToRoute(routeId, dataset) {
+      const route = ROUTES.find((r) => r.id === routeId);
+      if (!route || !dataset) return;
+
+      if (dataset.meta) {
+        if (dataset.meta.title) route.title = dataset.meta.title;
+        if (dataset.meta.description) route.summary = dataset.meta.description;
+      }
+      if (dataset.shortLabel) route.shortLabel = dataset.shortLabel;
+      if (dataset.corridor) route.corridor = dataset.corridor;
+      if (dataset.url) route.url = dataset.url;
+
+      if (Array.isArray(dataset.coords) && dataset.coords.length >= 2) {
+        route.coords = dataset.coords;
+        route.stops = buildStopsFromCoords(route.coords, route.summary);
+        route.sampleMeta = `${route.coords.length} pinned locations · ${route.year}`;
+      }
+    }
+
+    /**
+     * Dynamically loads an external route dataset script (`routes/<route-id>.js`).
+     */
+    async function loadRouteDataset(routeId) {
+      const scriptUrl = DATASET_FILES[routeId];
+      if (!scriptUrl) {
+        datasetLoadStatus.set(routeId, 'Built-in');
+        updateDatasetBadge(routeId);
+        return getSelectedRoute();
+      }
+
+      if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[routeId]) {
+        applyDatasetToRoute(routeId, window.DM_TRAVEL_DATASETS[routeId]);
+        datasetLoadStatus.set(routeId, 'Loaded');
+        updateDatasetBadge(routeId);
+        return getSelectedRoute();
+      }
+
+      if (loadedDatasetScripts.has(scriptUrl)) {
+        await loadedDatasetScripts.get(scriptUrl);
+        if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[routeId]) {
+          applyDatasetToRoute(routeId, window.DM_TRAVEL_DATASETS[routeId]);
+          datasetLoadStatus.set(routeId, 'Loaded');
+        }
+        updateDatasetBadge(routeId);
+        return getSelectedRoute();
+      }
+
+      datasetLoadStatus.set(routeId, 'Loading…');
+      updateDatasetBadge(routeId);
+
+      const loadPromise = new Promise((resolve) => {
+        const scriptEl = document.createElement('script');
+        scriptEl.src = scriptUrl;
+        scriptEl.async = true;
+
+        scriptEl.onload = () => {
+          if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[routeId]) {
+            applyDatasetToRoute(routeId, window.DM_TRAVEL_DATASETS[routeId]);
+            datasetLoadStatus.set(routeId, 'Loaded: ' + scriptUrl);
+          } else {
+            datasetLoadStatus.set(routeId, 'Fallback (no dataset export)');
+          }
+          resolve();
+        };
+
+        scriptEl.onerror = () => {
+          datasetLoadStatus.set(routeId, 'Fallback (offline/file)');
+          resolve();
+        };
+
+        document.head.appendChild(scriptEl);
+      });
+
+      loadedDatasetScripts.set(scriptUrl, loadPromise);
+      await loadPromise;
+      updateDatasetBadge(routeId);
+      return getSelectedRoute();
+    }
+
+    /**
+     * Updates the dataset status pill in the top bar.
+     */
+    function updateDatasetBadge(routeId = getSelectedRoute().id) {
+      const badge = document.getElementById('dataset-status-badge');
+      if (!badge) return;
+      const statusText = datasetLoadStatus.get(routeId) || (DATASET_FILES[routeId] ? 'External JS' : 'Built-in');
+      badge.textContent = `Dataset: ${statusText}`;
+    }
 
     /**
      * Returns routes matching the active year filter.
@@ -525,27 +657,36 @@
 
     /**
      * Interpolates exact [lat, lng] coordinate and heading angle at progressPct (0..100)
-     * along `coords`, plus returns all coordinates up to that point for progressive trail drawing.
+     * along `coords`, plus returns all coordinates up to that point for on-the-fly drawing.
      */
     function sampleRouteAtProgress(coords, pct) {
       if (!coords || coords.length === 0) {
-        return { latLng: [-25.2744, 133.7751], headingDeg: 0, trailCoords: [] };
+        return { latLng: [-33.8804, 151.1155], headingDeg: 0, trailCoords: [] };
       }
       if (coords.length === 1) {
-        return { latLng: coords[0], headingDeg: 0, trailCoords: [coords[0]] };
+        return {
+          latLng: [coords[0][0], coords[0][1]],
+          headingDeg: 0,
+          trailCoords: [[coords[0][0], coords[0][1]]]
+        };
       }
 
       const clamped = Math.max(0, Math.min(100, pct));
       const { cum, total } = buildCumulativeDistances(coords);
 
       if (total === 0 || clamped <= 0) {
-        const h = computeHeadingDeg(coords[0], coords[1]);
-        return { latLng: coords[0], headingDeg: h, trailCoords: [coords[0]] };
+        const p0 = [coords[0][0], coords[0][1]];
+        const p1 = [coords[1][0], coords[1][1]];
+        return { latLng: p0, headingDeg: computeHeadingDeg(p0, p1), trailCoords: [p0] };
       }
       if (clamped >= 100) {
-        const last = coords[coords.length - 1];
-        const prev = coords[coords.length - 2];
-        return { latLng: last, headingDeg: computeHeadingDeg(prev, last), trailCoords: [...coords] };
+        const last = [coords[coords.length - 1][0], coords[coords.length - 1][1]];
+        const prev = [coords[coords.length - 2][0], coords[coords.length - 2][1]];
+        return {
+          latLng: last,
+          headingDeg: computeHeadingDeg(prev, last),
+          trailCoords: coords.map((c) => [c[0], c[1]])
+        };
       }
 
       const targetDist = (clamped / 100) * total;
@@ -562,21 +703,23 @@
       const segSpan = Math.max(1e-9, segEndDist - segStartDist);
       const t = (targetDist - segStartDist) / segSpan;
 
-      const pA = coords[segIndex];
-      const pB = coords[segIndex + 1];
+      const pA = [coords[segIndex][0], coords[segIndex][1]];
+      const pB = [coords[segIndex + 1][0], coords[segIndex + 1][1]];
       const interpLat = pA[0] + (pB[0] - pA[0]) * t;
       const interpLng = pA[1] + (pB[1] - pA[1]) * t;
       const currentPt = [interpLat, interpLng];
 
-      const trailCoords = [...coords.slice(0, segIndex + 1), currentPt];
+      const trailCoords = [
+        ...coords.slice(0, segIndex + 1).map((c) => [c[0], c[1]]),
+        currentPt
+      ];
       const headingDeg = computeHeadingDeg(pA, pB);
 
       return { latLng: currentPt, headingDeg, trailCoords };
     }
 
     /**
-     * Converts geographic delta [dLat, dLng] into screen-like bearing rotation in degrees
-     * where 0deg points East/right (matching the right-pointing arrow icon).
+     * Converts geographic delta [dLat, dLng] into screen-like bearing rotation in degrees.
      */
     function computeHeadingDeg(fromPt, toPt) {
       const dLat = toPt[0] - fromPt[0];
@@ -586,31 +729,82 @@
     }
 
     /**
-     * Builds an H.geo.LineString from an array of [lat, lng] pairs.
+     * Builds an H.geo.LineString from an array of [lat, lng, label?] points.
+     * Guarantees at least 2 points when `minTwoPoints` is true to satisfy H.map.Polyline#setGeometry.
      */
-    function createHereLineString(coords) {
+    function createHereLineString(coords, minTwoPoints = false) {
       const lineString = new H.geo.LineString();
-      coords.forEach(([lat, lng]) => {
-        lineString.pushPoint({ lat, lng });
+      if (!Array.isArray(coords) || coords.length === 0) {
+        return lineString;
+      }
+      coords.forEach((pt) => {
+        lineString.pushPoint({ lat: pt[0], lng: pt[1] });
       });
+      if (minTwoPoints && coords.length === 1) {
+        const [lat, lng] = coords[0];
+        lineString.pushPoint({ lat: lat + 0.0001, lng: lng + 0.0001 });
+      }
       return lineString;
     }
 
     /**
-     * Creates a crisp SVG pin icon for H.map.Marker waypoints.
+     * Creates a pinned location DOM marker with label badge for every coordinate in the dataset.
      */
-    function createWaypointMarkerIcon(isCurrent, isReached) {
-      const size = isCurrent ? 20 : 15;
-      const fill = isReached ? '#E06D3B' : '#0F141C';
-      const stroke = isCurrent ? '#F5F2EB' : '#E06D3B';
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="8" fill="${fill}" stroke="${stroke}" stroke-width="3" />
-        </svg>
+    function createLocationPinElement(label, index, isCurrent, isReached) {
+      const el = document.createElement('div');
+      el.style.cssText = `
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transform: translate(-10px, -10px);
+        cursor: pointer;
+        user-select: none;
       `;
-      return new H.map.Icon(svg, {
-        anchor: { x: size / 2, y: size / 2 }
-      });
+
+      const dotSize = isCurrent ? 16 : 12;
+      const dotBg = isReached ? '#E06D3B' : '#0F141C';
+      const dotBorder = isCurrent ? '#F5F2EB' : '#E06D3B';
+
+      const pillBg = isCurrent
+        ? 'rgba(224, 109, 59, 0.94)'
+        : isReached
+        ? 'rgba(15, 20, 28, 0.90)'
+        : 'rgba(15, 20, 28, 0.76)';
+
+      const pillColor = isCurrent ? '#F5F2EB' : '#E5E7EB';
+
+      el.innerHTML = `
+        <span style="
+          width:${dotSize}px;
+          height:${dotSize}px;
+          border-radius:9999px;
+          background:${dotBg};
+          border:2.5px solid ${dotBorder};
+          box-shadow:0 0 10px rgba(0,0,0,0.65);
+          flex-shrink:0;
+        "></span>
+        <span style="
+          font-family:'JetBrains Mono', monospace;
+          font-size:10.5px;
+          line-height:1.15;
+          padding:2px 6px;
+          border-radius:6px;
+          background:${pillBg};
+          color:${pillColor};
+          border:1px solid rgba(245,242,235,0.18);
+          white-space:nowrap;
+          box-shadow:0 4px 12px rgba(0,0,0,0.45);
+        ">${index + 1}. ${escapeHtml(label)}</span>
+      `;
+      return el;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     /**
@@ -620,8 +814,8 @@
       const wrapper = document.createElement('div');
       wrapper.id = 'here-vehicle-dom';
       wrapper.style.cssText = `
-        width: 30px;
-        height: 30px;
+        width: 32px;
+        height: 32px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -629,8 +823,8 @@
         pointer-events: none;
       `;
       wrapper.innerHTML = `
-        <div style="position:absolute;width:28px;height:28px;border-radius:9999px;background:rgba(224,109,59,0.28);"></div>
-        <svg width="22" height="22" viewBox="0 0 24 24" style="position:relative;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.7));">
+        <div style="position:absolute;width:30px;height:30px;border-radius:9999px;background:rgba(224,109,59,0.28);"></div>
+        <svg width="24" height="24" viewBox="0 0 24 24" style="position:relative;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.75));">
           <polygon points="21,12 5,4 8.5,12 5,20" fill="#E06D3B" stroke="#F5F2EB" stroke-width="1.8" stroke-linejoin="round" />
         </svg>
       `;
@@ -656,21 +850,17 @@
       hereRouteLines.clear();
       hereProgressLine = null;
       hereVehicleDomMarker = null;
-      hereWaypointMarkers = [];
+      hereLocationPinMarkers = [];
     }
 
     /**
-     * Initializes HERE Maps API v3.2 using the saved API key.
-     * Falls back smoothly to the offline HTML5 canvas if HERE SDK is unavailable or key is rejected.
+     * Initializes HERE Maps API v3.2 and plots all routes, pinned dataset locations,
+     * and the live on-the-fly drawn route polyline.
      */
     function initHereMapEngine(apiKey) {
       let step = 'check-sdk';
       if (!apiKey || typeof H === 'undefined' || !H.service || !H.Map) {
-        const msg =
-          typeof H === 'undefined'
-            ? 'HERE Maps JS scripts did not load (check network/ad-blocker) — switched to Demo Canvas.'
-            : 'No HERE API key configured — running Demo / Offline Canvas.';
-        activateDemoCanvas(msg);
+        activateDemoCanvas();
         return false;
       }
 
@@ -698,8 +888,8 @@
 
         step = 'construct-map';
         hereMap = new H.Map(mapEl, initialBaseLayer, {
-          center: { lat: -27.5, lng: 135.5 },
-          zoom: 4.2,
+          center: { lat: -36.2, lng: 147.2 },
+          zoom: 5.5,
           pixelRatio: window.devicePixelRatio || 1
         });
 
@@ -712,48 +902,26 @@
         }
 
         step = 'plot-routes';
-        // Plot all 7 DM's Travel routes using H.geo.LineString and H.map.Polyline
-        ROUTES.forEach((route) => {
-          const lineString = createHereLineString(route.coords);
-          const styleOpts = {
-            strokeColor: 'rgba(52, 168, 134, 0.72)',
-            lineWidth: 3.5
-          };
-          if (route.filterGroup === '2016-2019') {
-            styleOpts.lineDash = [6, 6];
-          }
-          const polyline = new H.map.Polyline(lineString, {
-            style: styleOpts
-          });
-          polyline.setData({ routeId: route.id });
-          polyline.addEventListener('tap', () => {
-            selectRoute(route.id, true);
-          });
-          hereMap.addObject(polyline);
-          hereRouteLines.set(route.id, polyline);
-        });
+        rebuildHereRoutePolylines();
 
         step = 'init-motion-objects';
-        // Progressive completed route trail (requires at least 2 points in H.geo.LineString)
-        const initCoords = ROUTES[0].coords.slice(0, 2);
-        hereProgressLine = new H.map.Polyline(
-          createHereLineString(initCoords.length >= 2 ? initCoords : [ROUTES[0].coords[0], ROUTES[0].coords[0]])
-        );
-        hereProgressLine.setStyle({
-          strokeColor: '#E06D3B',
-          lineWidth: 6
+        const selectedRoute = getSelectedRoute();
+        const initialTrail = selectedRoute.coords.slice(0, 2);
+        hereProgressLine = new H.map.Polyline(createHereLineString(initialTrail, true), {
+          style: {
+            strokeColor: '#E06D3B',
+            lineWidth: 6
+          }
         });
         hereMap.addObject(hereProgressLine);
 
-        // Moving vehicle H.map.DomMarker
-        const startPt = ROUTES[0].coords[0];
+        const startPt = selectedRoute.coords[0] || [-33.8804, 151.1155];
         hereVehicleDomMarker = new H.map.DomMarker(
           { lat: startPt[0], lng: startPt[1] },
           { element: createVehicleDomElement() }
         );
         hereMap.addObject(hereVehicleDomMarker);
 
-        // Listen for HERE map errors (e.g. invalid API key / unauthorized tiles)
         hereMap.addEventListener('maperror', (ev) => {
           console.warn('HERE map error event:', ev);
         });
@@ -761,13 +929,49 @@
         updateEngineBadge();
         updateHereRouteStyles();
         updateMotionOnActiveEngine();
+        focusMapOnRoute(selectedRoute);
         return true;
       } catch (err) {
-        const detail = err && err.message ? err.message : String(err);
-        console.error(`Failed to initialize HERE Maps v3.2 at [${step}]:`, err);
-        activateDemoCanvas(`HERE init failed at [${step}]: ${detail} — switched to Demo Canvas.`);
+        console.warn(`HERE Maps init fallback at [${step}]:`, err);
+        activateDemoCanvas();
         return false;
       }
+    }
+
+    /**
+     * Rebuilds all background route polylines on HERE Map when route datasets update.
+     */
+    function rebuildHereRoutePolylines() {
+      if (!state.useHereEngine || !hereMap) return;
+
+      hereRouteLines.forEach((line) => {
+        try {
+          hereMap.removeObject(line);
+        } catch (e) {
+          // ignore
+        }
+      });
+      hereRouteLines.clear();
+
+      ROUTES.forEach((route) => {
+        if (!Array.isArray(route.coords) || route.coords.length < 2) return;
+        const styleOptions = {
+          strokeColor: 'rgba(52, 168, 134, 0.65)',
+          lineWidth: 3.2
+        };
+        if (route.filterGroup === '2016-2019') {
+          styleOptions.lineDash = [6, 6];
+        }
+        const polyline = new H.map.Polyline(createHereLineString(route.coords), {
+          style: styleOptions
+        });
+        polyline.setData({ routeId: route.id });
+        polyline.addEventListener('tap', () => {
+          selectRoute(route.id, true);
+        });
+        hereMap.addObject(polyline);
+        hereRouteLines.set(route.id, polyline);
+      });
     }
 
     /**
@@ -836,28 +1040,30 @@
 
         if (isSelected && isVisible) {
           polyline.setStyle({
-            strokeColor: 'rgba(224, 109, 59, 0.45)',
-            lineWidth: 4.5,
-            lineDash: []
+            strokeColor: 'rgba(224, 109, 59, 0.35)',
+            lineWidth: 4
           });
         } else if (isVisible) {
-          polyline.setStyle({
-            strokeColor: 'rgba(52, 168, 134, 0.72)',
-            lineWidth: 3.2,
-            lineDash: route.filterGroup === '2016-2019' ? [6, 6] : []
-          });
+          const opt = {
+            strokeColor: 'rgba(52, 168, 134, 0.65)',
+            lineWidth: 3
+          };
+          if (route.filterGroup === '2016-2019') {
+            opt.lineDash = [6, 6];
+          }
+          polyline.setStyle(opt);
         } else {
           polyline.setStyle({
-            strokeColor: 'rgba(148, 163, 184, 0.16)',
-            lineWidth: 2,
-            lineDash: []
+            strokeColor: 'rgba(148, 163, 184, 0.14)',
+            lineWidth: 2
           });
         }
       });
     }
 
     /**
-     * Syncs progressive polyline, H.map.DomMarker vehicle position/rotation, and H.map.Marker waypoints on HERE Map.
+     * Draws the route on the fly, moves the vehicle marker, and pins every location
+     * in the active route's dataset on HERE Map.
      */
     function updateHereMotion() {
       if (!state.useHereEngine || !hereMap) return;
@@ -866,11 +1072,7 @@
       const sampled = sampleRouteAtProgress(route.coords, state.progressPct);
 
       if (hereProgressLine) {
-        const trail =
-          sampled.trailCoords.length >= 2
-            ? sampled.trailCoords
-            : [sampled.latLng, sampled.latLng];
-        hereProgressLine.setGeometry(createHereLineString(trail));
+        hereProgressLine.setGeometry(createHereLineString(sampled.trailCoords, true));
       }
 
       if (hereVehicleDomMarker) {
@@ -884,30 +1086,36 @@
         }
       }
 
-      // Rebuild clickable H.map.Marker waypoint pins for the active route
-      hereWaypointMarkers.forEach((marker) => {
+      // Remove previous pinned location markers
+      hereLocationPinMarkers.forEach((marker) => {
         try {
           hereMap.removeObject(marker);
         } catch (e) {
-          // ignore if already removed
+          // ignore
         }
       });
-      hereWaypointMarkers = [];
+      hereLocationPinMarkers = [];
 
-      (route.stops || []).forEach((stop, idx) => {
-        const stopSample = sampleRouteAtProgress(route.coords, stop.pct);
+      // Pin every actual coordinate location from the route dataset
+      const lastIdx = Math.max(1, route.coords.length - 1);
+      route.coords.forEach((pt, idx) => {
+        const stopPct = route.coords.length === 1 ? 0 : (idx / lastIdx) * 100;
         const isCurrent = idx === state.activeStopIndex;
-        const isReached = state.progressPct >= stop.pct;
+        const isReached = state.progressPct >= stopPct - 0.01;
+        const label = pt[2] || `Stop ${idx + 1}`;
 
-        const marker = new H.map.Marker(
-          { lat: stopSample.latLng[0], lng: stopSample.latLng[1] },
-          { icon: createWaypointMarkerIcon(isCurrent, isReached) }
-        );
-        marker.addEventListener('tap', () => {
+        const pinElement = createLocationPinElement(label, idx, isCurrent, isReached);
+        pinElement.addEventListener('click', (ev) => {
+          ev.stopPropagation();
           jumpToStop(idx);
         });
-        hereMap.addObject(marker);
-        hereWaypointMarkers.push(marker);
+
+        const domPin = new H.map.DomMarker(
+          { lat: pt[0], lng: pt[1] },
+          { element: pinElement }
+        );
+        hereMap.addObject(domPin);
+        hereLocationPinMarkers.push(domPin);
       });
     }
 
@@ -937,14 +1145,15 @@
         });
         demoViewport.centerLat = (minLat + maxLat) / 2;
         demoViewport.centerLng = (minLng + maxLng) / 2;
-        const span = Math.max(maxLat - minLat, maxLng - minLng, 2.5);
-        demoViewport.zoom = Math.max(0.9, Math.min(3.2, 11.5 / span));
+        const span = Math.max(maxLat - minLat, maxLng - minLng, 2.0);
+        demoViewport.zoom = Math.max(1.0, Math.min(4.2, 13.5 / span));
         drawDemoCanvas();
       }
     }
 
     /**
-     * Activates the Demo / Offline HTML5 Canvas fallback so the prototype works without an API key.
+     * Activates the Demo / Offline HTML5 Canvas fallback so routes, pins, and on-the-fly
+     * route drawing remain interactive even without live HERE tiles.
      */
     function activateDemoCanvas() {
       destroyHereMap();
@@ -985,7 +1194,7 @@
 
     /**
      * Renders the offline Demo Canvas with Normal / Terrain / Satellite styling,
-     * Australia/Tasmania graticule & landmass silhouette, all 7 routes, and animated vehicle.
+     * Australia/Tasmania landmass outline, pinned dataset locations, and on-the-fly drawn route.
      */
     function drawDemoCanvas() {
       if (!demoCanvas || !demoCtx) return;
@@ -993,7 +1202,6 @@
       const h = window.innerHeight;
       const ctx = demoCtx;
 
-      // Layer palette
       let bgTop = '#0B1018', bgBottom = '#111A26', landFill = '#182230', landStroke = 'rgba(168,178,193,0.22)';
       if (state.mapLayer === 'terrain') {
         bgTop = '#121917'; bgBottom = '#1A2420'; landFill = '#223026'; landStroke = 'rgba(134,182,148,0.25)';
@@ -1007,7 +1215,7 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle coordinate graticule lines
+      // Graticule grid
       ctx.strokeStyle = 'rgba(245, 242, 235, 0.05)';
       ctx.lineWidth = 1;
       for (let lng = 110; lng <= 160; lng += 5) {
@@ -1027,7 +1235,7 @@
         ctx.stroke();
       }
 
-      // Simplified Australia & Tasmania polygon reference
+      // Simplified Australia & Tasmania landmass reference
       const ausOutline = [
         [-12.4, 130.8], [-11.5, 136.4], [-14.8, 135.6], [-17.5, 140.8],
         [-10.7, 142.5], [-16.9, 145.8], [-23.8, 151.3], [-28.1, 153.5],
@@ -1059,7 +1267,7 @@
       const visibleIds = new Set(getFilteredRoutes().map((r) => r.id));
       const selected = getSelectedRoute();
 
-      // Draw all routes
+      // Background faint paths for routes
       ROUTES.forEach((route) => {
         const isVisible = visibleIds.has(route.id);
         const isSelected = selected && route.id === selected.id;
@@ -1073,11 +1281,11 @@
 
         ctx.setLineDash(route.filterGroup === '2016-2019' ? [6, 6] : []);
         if (isSelected && isVisible) {
-          ctx.strokeStyle = 'rgba(224, 109, 59, 0.42)';
-          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(224, 109, 59, 0.28)';
+          ctx.lineWidth = 3.5;
         } else if (isVisible) {
-          ctx.strokeStyle = 'rgba(52, 168, 134, 0.72)';
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(52, 168, 134, 0.65)';
+          ctx.lineWidth = 2.8;
         } else {
           ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
           ctx.lineWidth = 2;
@@ -1088,7 +1296,7 @@
 
       if (!selected) return;
 
-      // Draw progressive trail + moving vehicle for active route
+      // On-the-fly progressive drawn route trail
       const sampled = sampleRouteAtProgress(selected.coords, state.progressPct);
       if (sampled.trailCoords.length > 0) {
         ctx.beginPath();
@@ -1104,12 +1312,14 @@
         ctx.stroke();
       }
 
-      // Waypoint dots
-      (selected.stops || []).forEach((stop, idx) => {
-        const s = sampleRouteAtProgress(selected.coords, stop.pct);
-        const pt = geoToDemoScreen(s.latLng[0], s.latLng[1], w, h);
+      // Pin every actual coordinate location in the active dataset
+      const lastIdx = Math.max(1, selected.coords.length - 1);
+      selected.coords.forEach((ptCoord, idx) => {
+        const pt = geoToDemoScreen(ptCoord[0], ptCoord[1], w, h);
+        const stopPct = selected.coords.length === 1 ? 0 : (idx / lastIdx) * 100;
         const isCurrent = idx === state.activeStopIndex;
-        const isReached = state.progressPct >= stop.pct;
+        const isReached = state.progressPct >= stopPct - 0.01;
+        const label = ptCoord[2] || `Stop ${idx + 1}`;
 
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, isCurrent ? 7 : 5, 0, Math.PI * 2);
@@ -1118,6 +1328,13 @@
         ctx.lineWidth = 2;
         ctx.strokeStyle = isCurrent ? '#F5F2EB' : '#E06D3B';
         ctx.stroke();
+
+        ctx.font = '11px "JetBrains Mono", monospace';
+        const textW = ctx.measureText(`${idx + 1}. ${label}`).width;
+        ctx.fillStyle = isCurrent ? 'rgba(224, 109, 59, 0.92)' : 'rgba(15, 20, 28, 0.84)';
+        ctx.fillRect(pt.x + 9, pt.y - 9, textW + 10, 18);
+        ctx.fillStyle = '#F5F2EB';
+        ctx.fillText(`${idx + 1}. ${label}`, pt.x + 14, pt.y + 4);
       });
 
       // Moving vehicle arrow
@@ -1198,7 +1415,8 @@
     }
 
     /**
-     * Starts smooth requestAnimationFrame movement along the active route.
+     * Starts smooth requestAnimationFrame movement along the active route,
+     * drawing the route progressively on the fly.
      */
     function startAnimation() {
       if (state.progressPct >= 100) {
@@ -1288,38 +1506,43 @@
     /**
      * Updates active year filter and keeps a valid route selected.
      */
-    function setYearFilter(yearId) {
+    async function setYearFilter(yearId) {
       stopAnimation();
       state.activeYear = yearId;
       const visible = getFilteredRoutes();
       if (visible.length > 0 && !visible.some((r) => r.id === state.selectedRouteId)) {
         state.selectedRouteId = visible[0].id;
       }
+      await loadRouteDataset(state.selectedRouteId);
       state.progressPct = 0;
       state.activeStopIndex = 0;
       renderYearFilters();
       renderRouteStrip();
+      rebuildHereRoutePolylines();
       updateHereRouteStyles();
       updateMotionOnActiveEngine();
       renderTripOverlay();
+      focusMapOnRoute(getSelectedRoute());
     }
 
     /**
-     * Selects a route, resets motion to 0%, and pans/animates the map to the route.
+     * Loads the route dataset, selects the route, resets motion to 0%, pins locations,
+     * and draws/animates the route on the fly.
      */
-    function selectRoute(routeId, shouldPan = true) {
+    async function selectRoute(routeId, shouldPan = true) {
       stopAnimation();
       state.selectedRouteId = routeId;
       state.progressPct = 0;
       state.activeStopIndex = 0;
 
-      const route = ROUTES.find((r) => r.id === routeId);
+      const route = await loadRouteDataset(routeId);
       if (route && state.activeYear !== 'all' && route.filterGroup !== state.activeYear) {
         state.activeYear = 'all';
         renderYearFilters();
       }
 
       renderRouteStrip();
+      rebuildHereRoutePolylines();
       updateHereRouteStyles();
       updateMotionOnActiveEngine();
       renderTripOverlay();
@@ -1436,7 +1659,7 @@
               </span>
             </div>
             <h2 class="font-serif text-xl sm:text-2xl text-bone leading-tight truncate">
-              ${route.title}
+              ${escapeHtml(route.title)}
             </h2>
           </div>
 
@@ -1498,13 +1721,13 @@
           </div>
         </div>
 
-        <!-- Waypoint Jump Chips + Active Leg Note -->
+        <!-- Pinned Location Jump Chips + Active Leg Note -->
         <div class="mt-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
             ${stops
               .map((stop, idx) => {
                 const isSelected = idx === state.activeStopIndex;
-                const isReached = state.progressPct >= stop.pct;
+                const isReached = state.progressPct >= stop.pct - 0.01;
                 return `
                   <button
                     type="button"
@@ -1517,7 +1740,7 @@
                         : 'bg-white/5 text-fog border border-white/10 hover:text-bone'
                     }"
                   >
-                    ${stop.pct}% · ${stop.name}
+                    ${idx + 1}. ${escapeHtml(stop.name)}
                   </button>
                 `;
               })
@@ -1525,13 +1748,12 @@
           </div>
 
           <p class="text-xs text-fog/95 truncate lg:max-w-md">
-            ${currentStop ? `<span class="text-bone font-medium">${currentStop.name}:</span> ${currentStop.note}` : route.summary}
+            ${currentStop ? `<span class="text-bone font-medium">${escapeHtml(currentStop.name)}:</span> ${escapeHtml(currentStop.note)}` : escapeHtml(route.summary)}
           </p>
         </div>
       `;
     }
 
-    // Attach drag/zoom helpers for offline Demo Canvas mode
     function bindDemoCanvasEvents() {
       const canvas = document.getElementById('demo-canvas');
       if (!canvas) return;
@@ -1564,7 +1786,7 @@
           if (state.useHereEngine) return;
           e.preventDefault();
           const factor = e.deltaY < 0 ? 1.15 : 0.87;
-          demoViewport.zoom = Math.max(0.7, Math.min(5.0, demoViewport.zoom * factor));
+          demoViewport.zoom = Math.max(0.7, Math.min(6.0, demoViewport.zoom * factor));
           drawDemoCanvas();
         },
         { passive: false }
@@ -1580,12 +1802,14 @@
       });
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       renderYearFilters();
       renderLayerSwitcher();
+      bindDemoCanvasEvents();
+
+      await loadRouteDataset(state.selectedRouteId);
       renderRouteStrip();
       renderTripOverlay();
-      bindDemoCanvasEvents();
 
       initHereMapEngine(HERE_API_KEY);
     });
