@@ -734,12 +734,14 @@
         });
 
         step = 'init-motion-objects';
-        // Progressive completed route trail
-        hereProgressLine = new H.map.Polyline(createHereLineString([ROUTES[0].coords[0]]), {
-          style: {
-            strokeColor: '#E06D3B',
-            lineWidth: 6
-          }
+        // Progressive completed route trail (requires at least 2 points in H.geo.LineString)
+        const initCoords = ROUTES[0].coords.slice(0, 2);
+        hereProgressLine = new H.map.Polyline(
+          createHereLineString(initCoords.length >= 2 ? initCoords : [ROUTES[0].coords[0], ROUTES[0].coords[0]])
+        );
+        hereProgressLine.setStyle({
+          strokeColor: '#E06D3B',
+          lineWidth: 6
         });
         hereMap.addObject(hereProgressLine);
 
@@ -864,7 +866,11 @@
       const sampled = sampleRouteAtProgress(route.coords, state.progressPct);
 
       if (hereProgressLine) {
-        hereProgressLine.setGeometry(createHereLineString(sampled.trailCoords));
+        const trail =
+          sampled.trailCoords.length >= 2
+            ? sampled.trailCoords
+            : [sampled.latLng, sampled.latLng];
+        hereProgressLine.setGeometry(createHereLineString(trail));
       }
 
       if (hereVehicleDomMarker) {
