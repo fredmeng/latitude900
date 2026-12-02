@@ -151,8 +151,17 @@
 
     /* Position HERE UI controls cleanly above bottom trip card */
     .H_ui .H_l_bottom.H_r_right {
-      bottom: 204px !important;
-      right: 16px !important;
+      bottom: 132px !important;
+      right: 12px !important;
+      transform: scale(0.88);
+      transform-origin: bottom right;
+    }
+    @media (min-width: 640px) {
+      .H_ui .H_l_bottom.H_r_right {
+        bottom: 156px !important;
+        right: 16px !important;
+        transform: none;
+      }
     }
   </style>
 </head>
@@ -162,53 +171,39 @@
   <canvas id="demo-canvas" aria-label="Offline demo map canvas fallback for Australia and Tasmania routes"></canvas>
   <div class="map-vignette" aria-hidden="true"></div>
 
-  <!-- Top Floating Controls -->
-  <div class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-20 pointer-events-none flex flex-col gap-2.5 max-w-[1600px] mx-auto">
-    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
-      <!-- Top-Left: DM's Travel Title & Engine Toggle -->
-      <div class="pointer-events-auto glass-panel rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-2.5 self-start max-w-full">
-        <div class="flex items-center gap-2">
-          <span id="engine-status-dot" class="w-2.5 h-2.5 rounded-full bg-ember shadow-[0_0_8px_#E06D3B]"></span>
-          <h1 class="font-serif text-xl sm:text-2xl text-bone leading-none tracking-tight">
-            DM&apos;s Travel
-          </h1>
-          <span class="hidden sm:inline font-mono text-[11px] text-fog/85 px-2 py-0.5 rounded-md bg-white/5 border border-white/10">
-            latitude900.com/dm/
-          </span>
-        </div>
-
-        <span id="engine-mode-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-pine/20 text-pine border border-pine/40 font-mono">
-          Demo Canvas
-        </span>
-
-        <span id="dataset-status-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-fog border border-white/10 font-mono">
-          Dataset: Ready
-        </span>
-
+  <!-- Top Floating Controls (Compact on Mobile) -->
+  <div class="fixed top-2 left-2 right-2 sm:top-4 sm:left-4 sm:right-4 z-20 pointer-events-none flex flex-col gap-1.5 sm:gap-2.5 max-w-[1600px] mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-1.5 sm:gap-2.5">
+      <div class="sm:hidden flex justify-end">
         <button
           type="button"
-          id="demo-toggle-btn"
-          onclick="toggleDemoFallback()"
-          class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/12 border border-white/10 font-mono text-[11px] text-fog hover:text-bone transition cursor-pointer"
+          id="mobile-controls-toggle"
+          onclick="toggleMobileControls()"
+          aria-expanded="false"
+          aria-controls="filter-layer-panel"
+          class="pointer-events-auto glass-panel px-2.5 py-1 rounded-lg font-mono text-[10px] text-bone transition cursor-pointer"
         >
-          Use HERE Live
+          Years &amp; Map ▾
         </button>
       </div>
 
-      <!-- Top-Right: Year Filter Pills & Map Layer Switcher -->
-      <div class="pointer-events-auto glass-panel rounded-2xl px-3 py-2 flex flex-wrap items-center gap-2 self-start xl:self-end max-w-full">
-        <div id="year-filter-bar" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5" role="group" aria-label="Filter routes by year">
+      <!-- Top-Right: Year Filter Pills & Map Layer Switcher (Collapsible on Mobile) -->
+      <div
+        id="filter-layer-panel"
+        class="hidden sm:flex pointer-events-auto glass-panel rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-2 flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto"
+      >
+        <div id="year-filter-bar" class="flex items-center gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar max-w-full" role="group" aria-label="Filter routes by year">
           <!-- Populated dynamically via JS -->
         </div>
 
-        <div class="h-4 w-px bg-white/15 hidden sm:block"></div>
+        <div class="h-3.5 w-px bg-white/15 hidden sm:block"></div>
 
-        <div id="layer-switcher-bar" class="flex items-center gap-1" role="group" aria-label="Switch map layer">
+        <div id="layer-switcher-bar" class="flex items-center gap-0.5 sm:gap-1" role="group" aria-label="Switch map layer">
           <button
             type="button"
             data-layer="normal"
             onclick="setMapLayer('normal')"
-            class="layer-btn px-2.5 py-1 rounded-lg font-mono text-xs transition cursor-pointer"
+            class="layer-btn px-2 py-1 sm:px-2.5 rounded-lg font-mono text-[10px] sm:text-xs transition cursor-pointer"
           >
             Normal
           </button>
@@ -216,7 +211,7 @@
             type="button"
             data-layer="terrain"
             onclick="setMapLayer('terrain')"
-            class="layer-btn px-2.5 py-1 rounded-lg font-mono text-xs transition cursor-pointer"
+            class="layer-btn px-2 py-1 sm:px-2.5 rounded-lg font-mono text-[10px] sm:text-xs transition cursor-pointer"
           >
             Terrain
           </button>
@@ -224,7 +219,7 @@
             type="button"
             data-layer="satellite"
             onclick="setMapLayer('satellite')"
-            class="layer-btn px-2.5 py-1 rounded-lg font-mono text-xs transition cursor-pointer"
+            class="layer-btn px-2 py-1 sm:px-2.5 rounded-lg font-mono text-[10px] sm:text-xs transition cursor-pointer"
           >
             Satellite
           </button>
@@ -232,22 +227,22 @@
       </div>
     </div>
 
-    <!-- Floating Route Selector Strip -->
-    <div class="pointer-events-auto glass-panel rounded-2xl px-2.5 py-2 max-w-full">
-      <div class="flex items-center gap-2">
+    <!-- Floating Route Selector Strip (Slim Single Line) -->
+    <div class="pointer-events-auto glass-panel rounded-xl sm:rounded-2xl px-2 py-1 sm:px-2.5 sm:py-1.5 max-w-full">
+      <div class="flex items-center gap-1.5 sm:gap-2">
         <span class="hidden md:inline font-mono text-[11px] uppercase tracking-wider text-fog/80 px-2 shrink-0">
           Routes
         </span>
-        <div id="route-selector-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full" role="tablist" aria-label="Select a road trip route">
+        <div id="route-selector-strip" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar w-full" role="tablist" aria-label="Select a road trip route">
           <!-- Populated dynamically via JS -->
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Bottom Floating Playback & Trip Card Overlay -->
-  <div class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-20 pointer-events-none max-w-[1600px] mx-auto">
-    <div id="trip-overlay-card" class="pointer-events-auto glass-panel-strong rounded-2xl p-3.5 sm:p-4 max-w-4xl mx-auto">
+  <!-- Bottom Floating Playback & Trip Card Overlay (Compact Dock on Mobile) -->
+  <div class="fixed bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 z-20 pointer-events-none max-w-[1600px] mx-auto">
+    <div id="trip-overlay-card" class="pointer-events-auto glass-panel-strong rounded-xl sm:rounded-2xl p-2.5 sm:p-4 max-w-4xl mx-auto">
       <!-- Populated dynamically via JS -->
     </div>
   </div>
@@ -260,14 +255,14 @@
     window.DM_TRAVEL_DATASETS = window.DM_TRAVEL_DATASETS || {};
 
     const DATASET_FILES = {
-      'sydney-to-melbourne-2026': './dataset/sydney-to-melbourne-2026.js',
+      'sydney-to-melbourne-2026': './dataset/2026_sydney_to_melbourne.js',
       'tasmania-2025': './dataset/2025_tasmania.js',
-      'sydney-to-armidale-2025': './dataset/2025_armidale.js',
-      'sydney-to-lightning-ridge-2024': './dataset/2024_lightning_ridge.js',
-      'sydney-to-nsw-south-coast-2023': './dataset/2023_nsw_south_coast.js',
-      'sydney-to-broken-hill-2023': './dataset/2023_broken_hill.js',
+      'sydney-to-armidale-2025': './dataset/2025_sydney_to_armidale.js',
+      'sydney-to-lightning-ridge-2024': './dataset/2024_sydney_to_lightning_ridge.js',
+      'sydney-to-nsw-south-coast-2023': './dataset/2023_sydney_to_nsw_south_coast.js',
+      'sydney-to-broken-hill-2023': './dataset/2023_sydney_to_broken_hill.js',
       'around-the-world-2016': './dataset/2016_around_the_world.js',
-      'cycling-around-taiwan-2007': './dataset/2007_taiwan.js'
+      'cycling-around-taiwan-2007': './dataset/2007_cycling_around_taiwan.js'
     };
 
     const loadedDatasetScripts = new Map();
@@ -583,8 +578,29 @@
       speedMultiplier: 1, // 1 or 2
       activeStopIndex: 0,
       useHereEngine: false,
-      hereApiKey: HERE_API_KEY
+      hereApiKey: HERE_API_KEY,
+      mobileControlsOpen: false,
+      mobileCardExpanded: false
     };
+
+    function toggleMobileControls() {
+      state.mobileControlsOpen = !state.mobileControlsOpen;
+      const panel = document.getElementById('filter-layer-panel');
+      const btn = document.getElementById('mobile-controls-toggle');
+      if (panel) {
+        panel.classList.toggle('hidden', !state.mobileControlsOpen);
+        panel.classList.toggle('flex', state.mobileControlsOpen);
+      }
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(state.mobileControlsOpen));
+        btn.textContent = state.mobileControlsOpen ? 'Years & Map ▴' : 'Years & Map ▾';
+      }
+    }
+
+    function toggleMobileCardDetails() {
+      state.mobileCardExpanded = !state.mobileCardExpanded;
+      renderTripOverlay();
+    }
 
     // HERE Maps v3.2 objects
     let herePlatform = null;
@@ -1463,15 +1479,27 @@
       const toggleBtn = document.getElementById('demo-toggle-btn');
 
       if (state.useHereEngine) {
-        badge.textContent = 'HERE v3.2 Live';
-        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-ember/25 text-ember border border-ember/50 font-mono';
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-pine shadow-[0_0_8px_#34A886]';
-        toggleBtn.textContent = 'Demo Canvas';
+        if (badge) {
+          badge.textContent = 'HERE v3.2 Live';
+          badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-ember/25 text-ember border border-ember/50 font-mono';
+        }
+        if (dot) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-pine shadow-[0_0_8px_#34A886]';
+        }
+        if (toggleBtn) {
+          toggleBtn.textContent = 'Demo Canvas';
+        }
       } else {
-        badge.textContent = 'Demo Canvas';
-        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-pine/20 text-pine border border-pine/40 font-mono';
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-ember shadow-[0_0_8px_#E06D3B]';
-        toggleBtn.textContent = 'Use HERE Live';
+        if (badge) {
+          badge.textContent = 'Demo Canvas';
+          badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-pine/20 text-pine border border-pine/40 font-mono';
+        }
+        if (dot) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-ember shadow-[0_0_8px_#E06D3B]';
+        }
+        if (toggleBtn) {
+          toggleBtn.textContent = 'Use HERE Live';
+        }
       }
     }
 
@@ -1694,13 +1722,13 @@
               role="tab"
               aria-selected="${active}"
               onclick="selectRoute('${route.id}', true)"
-              class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition-all shrink-0 cursor-pointer flex items-center gap-2 ${
+              class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs whitespace-nowrap transition-all shrink-0 cursor-pointer flex items-center gap-1.5 sm:gap-2 ${
                 active
                   ? 'bg-bone text-obsidian font-semibold shadow-sm'
                   : 'bg-white/5 text-bone/85 hover:bg-white/12 border border-white/10'
               }"
             >
-              <span class="font-mono text-[11px] ${active ? 'text-ember font-bold' : 'text-pine'}">
+              <span class="font-mono text-[10px] sm:text-[11px] ${active ? 'text-ember font-bold' : 'text-pine'}">
                 ${route.year}
               </span>
               <span>${route.shortLabel}</span>
@@ -1712,6 +1740,7 @@
 
     /**
      * Renders the floating bottom playback & trip card overlay.
+     * Keeps mobile height compact with expandable stop chips and notes.
      */
     function renderTripOverlay() {
       const container = document.getElementById('trip-overlay-card');
@@ -1726,67 +1755,81 @@
         ? 'Resume'
         : 'Play';
 
+      const detailsVisibilityClass = state.mobileCardExpanded ? 'flex' : 'hidden sm:flex';
+
       container.innerHTML = `
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-white/10">
-          <div class="min-w-0 space-y-0.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-ember/20 text-ember border border-ember/40">
+        <div class="flex items-start sm:items-center justify-between gap-2 pb-2 sm:pb-3 border-b border-white/10">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <span class="font-mono text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded bg-ember/20 text-ember border border-ember/40 shrink-0">
                 ${route.year}
               </span>
-              <span class="font-mono text-[11px] text-pine truncate">
+              <span class="hidden sm:inline font-mono text-[11px] text-pine truncate">
                 ${route.corridor}
               </span>
-              <span class="hidden sm:inline font-mono text-[11px] text-fog">
+              <span class="hidden md:inline font-mono text-[11px] text-fog">
                 · ${route.sampleMeta}
               </span>
+              ${
+                currentStop
+                  ? `<span class="sm:hidden font-mono text-[10px] text-fog truncate">${escapeHtml(currentStop.name)}</span>`
+                  : ''
+              }
             </div>
-            <h2 class="font-serif text-xl sm:text-2xl text-bone leading-tight truncate">
+            <h2 class="font-serif text-base sm:text-2xl text-bone leading-snug sm:leading-tight truncate mt-0.5">
               ${escapeHtml(route.title)}
             </h2>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="toggleMobileCardDetails()"
+              class="sm:hidden px-2 py-1 rounded-lg bg-white/8 text-bone border border-white/12 font-mono text-[10px] cursor-pointer"
+            >
+              ${state.mobileCardExpanded ? 'Less ▴' : 'Stops ▾'}
+            </button>
             <a
               href="${route.url}"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bone text-obsidian font-mono text-xs font-semibold hover:bg-ember hover:text-bone transition-colors"
+              class="inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-bone text-obsidian font-mono text-[10px] sm:text-xs font-semibold hover:bg-ember hover:text-bone transition-colors"
             >
-              <span>Route Log</span>
+              <span>Log</span>
               <span aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
 
         <!-- Playback Controls + Scrubber -->
-        <div class="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
-          <div class="flex items-center gap-1.5 shrink-0">
+        <div class="mt-2 sm:mt-3 flex items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onclick="togglePlayPause()"
-              class="px-3 py-1.5 rounded-xl bg-ember text-bone font-mono text-xs font-semibold hover:brightness-110 transition cursor-pointer"
+              class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-ember text-bone font-mono text-[11px] sm:text-xs font-semibold hover:brightness-110 transition cursor-pointer"
             >
-              ${state.isPlaying ? '❚❚' : '▶'} ${playLabel}
+              ${state.isPlaying ? '❚❚' : '▶'} <span class="hidden xs:inline sm:inline">${playLabel}</span>
             </button>
             <button
               type="button"
               onclick="replayRoute()"
               title="Replay route from start"
-              class="px-2.5 py-1.5 rounded-xl bg-white/8 text-bone border border-white/12 font-mono text-xs hover:bg-white/15 transition cursor-pointer"
+              class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-white/8 text-bone border border-white/12 font-mono text-[11px] sm:text-xs hover:bg-white/15 transition cursor-pointer"
             >
-              ↺ Replay
+              ↺<span class="hidden sm:inline"> Replay</span>
             </button>
             <button
               type="button"
               onclick="toggleSpeed()"
               title="Toggle playback speed"
-              class="px-2.5 py-1.5 rounded-xl bg-white/8 text-bone border border-white/12 font-mono text-xs font-semibold hover:bg-white/15 transition cursor-pointer"
+              class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-white/8 text-bone border border-white/12 font-mono text-[11px] sm:text-xs font-semibold hover:bg-white/15 transition cursor-pointer"
             >
               ${state.speedMultiplier}x
             </button>
           </div>
 
-          <div class="flex items-center gap-2.5 flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
             <input
               type="range"
               min="0"
@@ -1797,14 +1840,14 @@
               aria-label="Route journey progress scrubber"
               class="route-scrubber w-full"
             />
-            <span class="font-mono text-xs font-semibold text-ember w-10 text-right shrink-0">
+            <span class="font-mono text-[11px] sm:text-xs font-semibold text-ember w-9 sm:w-10 text-right shrink-0">
               ${roundedPct}%
             </span>
           </div>
         </div>
 
-        <!-- Pinned Location Jump Chips + Active Leg Note -->
-        <div class="mt-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+        <!-- Pinned Location Jump Chips + Active Leg Note (Always shown on sm+, toggleable on mobile) -->
+        <div class="mt-2 sm:mt-2.5 ${detailsVisibilityClass} flex-col lg:flex-row lg:items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
             ${stops
               .map((stop, idx) => {
@@ -1814,7 +1857,7 @@
                   <button
                     type="button"
                     onclick="jumpToStop(${idx})"
-                    class="px-2.5 py-1 rounded-full font-mono text-[11px] whitespace-nowrap transition cursor-pointer shrink-0 ${
+                    class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full font-mono text-[10px] sm:text-[11px] whitespace-nowrap transition cursor-pointer shrink-0 ${
                       isSelected
                         ? 'bg-ember text-bone font-semibold'
                         : isReached
@@ -1829,7 +1872,7 @@
               .join('')}
           </div>
 
-          <p class="text-xs text-fog/95 truncate lg:max-w-md">
+          <p class="text-[11px] sm:text-xs text-fog/95 truncate lg:max-w-md">
             ${currentStop ? `<span class="text-bone font-medium">${escapeHtml(currentStop.name)}:</span> ${escapeHtml(currentStop.note)}` : escapeHtml(route.summary)}
           </p>
         </div>
