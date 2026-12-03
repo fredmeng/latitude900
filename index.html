@@ -310,7 +310,7 @@
       'tasmania-2025': './dataset/2025_tasmania.js',
       'sydney-to-armidale-2025': './dataset/2025_sydney_to_armidale.js',
       'sydney-to-lightning-ridge-2024': './dataset/2024_sydney_to_lightning_ridge.js',
-      'sydney-to-nsw-south-coast-2023': './dataset/2023_sydney_to_broken_hill.js	',
+      'sydney-to-nsw-south-coast-2023': './dataset/2023_sydney_to_nsw_south_coast.js',
       'sydney-to-broken-hill-2023': './dataset/2023_sydney_to_broken_hill.js',
       'around-the-world-2016': './dataset/2016_around_the_world.js',
       'cycling-around-taiwan-2007': './dataset/2007_cycling_around_taiwan.js'
@@ -567,7 +567,7 @@
       selectedRouteId: 'sydney-to-melbourne-2026',
       isPlaying: false,
       progressPct: 0,
-      speedMultiplier: 1,
+      speedMultiplier: 0.5,
       activeStopIndex: 0,
       autoZoom: true,
       mobileControlsOpen: false,
@@ -606,7 +606,9 @@
     let lastFrameTime = null;
     const BASE_PCT_PER_SECOND = 11.5;
 
-    // Web Audio ambient travel synth state
+    // MP3 & Web Audio ambient travel state
+    const MP3_TRACK_URL = 'https://latitude900.com/music/TakeItEasyMBB.mp3';
+    let mp3AudioEl = null;
     let audioCtx = null;
     let musicGain = null;
     let musicIntervalId = null;
@@ -702,18 +704,44 @@
       }
     }
 
+    function ensureMp3AudioElement() {
+      if (!mp3AudioEl) {
+        mp3AudioEl = new Audio(MP3_TRACK_URL);
+        mp3AudioEl.loop = true;
+        mp3AudioEl.preload = 'auto';
+        mp3AudioEl.addEventListener('error', () => {
+          if (isMusicPlaying && musicIntervalId === null) {
+            initAmbientMusicEngine();
+            if (audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume().catch(() => {});
+            }
+            playAmbientStepNote();
+            musicIntervalId = window.setInterval(playAmbientStepNote, 920);
+          }
+        });
+      }
+      return mp3AudioEl;
+    }
+
     function startMusicPlayback() {
       try {
-        initAmbientMusicEngine();
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
+        const audio = ensureMp3AudioElement();
         isMusicPlaying = true;
-        if (musicIntervalId === null) {
-          playAmbientStepNote();
-          musicIntervalId = window.setInterval(playAmbientStepNote, 920);
-        }
         updateMusicButtonUI();
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.catch(() => {
+            initAmbientMusicEngine();
+            if (audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume().catch(() => {});
+            }
+            if (musicIntervalId === null) {
+              playAmbientStepNote();
+              musicIntervalId = window.setInterval(playAmbientStepNote, 920);
+            }
+          });
+        }
       } catch (err) {
         isMusicPlaying = false;
         updateMusicButtonUI();
@@ -722,6 +750,11 @@
 
     function stopMusicPlayback() {
       isMusicPlaying = false;
+      if (mp3AudioEl) {
+        try {
+          mp3AudioEl.pause();
+        } catch (err) {}
+      }
       if (musicIntervalId !== null) {
         clearInterval(musicIntervalId);
         musicIntervalId = null;
@@ -1164,6 +1197,7 @@
           <div class="flex items-center gap-2">
             <button
               type="button"
+              id="play-pause-btn"
               onclick="togglePlayPause()"
               aria-label="${state.isPlaying ? 'Pause route drawing' : 'Play route drawing'}"
               class="px-3.5 py-1.5 rounded-xl bg-ember hover:bg-ember/90 text-white font-mono text-xs font-semibold transition cursor-pointer shrink-0 shadow-sm flex items-center justify-center min-w-[44px]"
@@ -1281,7 +1315,7 @@
     }
 
     function setPlaybackSpeed(spd) {
-      state.speedMultiplier = Number(spd) || 1;
+      state.speedMultiplier = Number(spd) || 0.5;
       renderTripOverlay();
     }
 
@@ -1295,7 +1329,7 @@
         }
       }
     }
-
+    window.togglePlayPause = togglePlayPause;
     function replayRoute() {
       stopAnimation();
       state.progressPct = 0;
@@ -1315,6 +1349,7 @@
     }
 
     function startAnimation() {
+      stopAnimationLoopOnly();
       if (state.progressPct >= 100) {
         state.progressPct = 0;
       }
