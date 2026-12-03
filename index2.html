@@ -874,6 +874,7 @@
     /**
      * Samples position, bearing, drawn coordinates, and active stop along a route
      * for progressPct in [0, 100].
+     * When clampedPct <= 0, hasDrawnLine is false so no connecting line is drawn before pressing play.
      */
     function sampleRouteAtProgress(route, progressPct) {
       const stops = route.stops;
@@ -885,7 +886,8 @@
           lng: 151.1155,
           bearing: 0,
           stopIndex: 0,
-          drawnCoords: [[-33.8804, 151.1155], [-33.8804, 151.1155]]
+          hasDrawnLine: false,
+          drawnCoords: [[-33.8804, 151.1155], [-33.8805, 151.1156]]
         };
       }
 
@@ -897,9 +899,10 @@
           lng: first.lng,
           bearing: computeBearing(first.lat, first.lng, second.lat, second.lng),
           stopIndex: 0,
+          hasDrawnLine: false,
           drawnCoords: [
             [first.lat, first.lng],
-            [second.lat, second.lng]
+            [first.lat, first.lng]
           ]
         };
       }
@@ -923,7 +926,7 @@
       drawnCoords.push([lat, lng]);
 
       if (drawnCoords.length < 2) {
-        drawnCoords.push([lat + 0.0001, lng + 0.0001]);
+        drawnCoords.unshift([stops[0].lat, stops[0].lng]);
       }
 
       const stopIndex = localT >= 0.65 ? Math.min(stops.length - 1, segIdx + 1) : segIdx;
@@ -933,6 +936,7 @@
         lng,
         bearing,
         stopIndex,
+        hasDrawnLine: true,
         drawnCoords
       };
     }
@@ -1433,15 +1437,6 @@
         hereLocationPinMarkers = [];
       }
 
-      const fullLineString = createHereLineString(route.stops.map((s) => [s.lat, s.lng]));
-      const guideLine = new H.map.Polyline(fullLineString, {
-        style: new H.map.SpatialStyle({
-          strokeColor: 'rgba(148, 163, 184, 0.45)',
-          lineWidth: 3,
-          lineDash: [6, 6]
-        })
-      });
-
       const initialSample = sampleRouteAtProgress(route, state.progressPct);
       const progressLineString = createHereLineString(initialSample.drawnCoords);
       hereProgressLine = new H.map.Polyline(progressLineString, {
@@ -1450,8 +1445,9 @@
           lineWidth: 5
         })
       });
+      hereProgressLine.setVisibility(Boolean(initialSample.hasDrawnLine));
 
-      hereRouteLines = [guideLine, hereProgressLine];
+      hereRouteLines = [hereProgressLine];
       hereMap.addObjects(hereRouteLines);
 
       hereLocationPinMarkers = route.stops.map((stop, idx) => {
@@ -1488,8 +1484,13 @@
       if (!hereMap) return;
 
       if (hereProgressLine) {
-        const updatedLineString = createHereLineString(sample.drawnCoords);
-        hereProgressLine.setGeometry(updatedLineString);
+        if (sample.hasDrawnLine) {
+          const updatedLineString = createHereLineString(sample.drawnCoords);
+          hereProgressLine.setGeometry(updatedLineString);
+          hereProgressLine.setVisibility(true);
+        } else {
+          hereProgressLine.setVisibility(false);
+        }
       }
 
       if (hereVehicleDomMarker) {
@@ -1787,7 +1788,7 @@
     }
 
     /**
-     * Renders the fallback Demo Canvas with grid, guide line, progressive drawn line,
+     * Renders the fallback Demo Canvas with grid, progressive drawn line (only after progress > 0),
      * pinned stops, and traveler marker.
      */
     function renderDemoCanvas() {
@@ -1851,33 +1852,24 @@
 
       const bounds = { minLat, maxLat, minLng, maxLng };
 
-      ctx.save();
-      ctx.beginPath();
-      stops.forEach((s, i) => {
-        const pt = projectDemoCoord(s.lat, s.lng, bounds, width, height);
-        if (i === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      });
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([6, 6]);
-      ctx.stroke();
-      ctx.restore();
+      // Only draw connecting route line once progress > 0 (after pressing play/scrubbing)
+      if (sample.hasDrawnLine && sample.drawnCoords.length >= 2) {
+        ctx.save();
+        ctx.beginPath();
+        sample.drawnCoords.forEach((pair, i) => {
+          const pt = projectDemoCoord(pair[0], pair[1], bounds, width, height);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.strokeStyle = '#EA580C';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
 
-      ctx.save();
-      ctx.beginPath();
-      sample.drawnCoords.forEach((pair, i) => {
-        const pt = projectDemoCoord(pair[0], pair[1], bounds, width, height);
-        if (i === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      });
-      ctx.strokeStyle = '#EA580C';
-      ctx.lineWidth = 4.5;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-      ctx.restore();
-
+      // Pinned stops & labels
       stops.forEach((stop, idx) => {
         const pt = projectDemoCoord(stop.lat, stop.lng, bounds, width, height);
         const isActive = idx === sample.stopIndex;
