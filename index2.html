@@ -237,7 +237,7 @@
       style="background: radial-gradient(circle at center, transparent 58%, rgba(15, 23, 42, 0.45) 100%);"
     ></div>
 
-    <!-- Top Floating Controls: Mobile Toggle + Year & Map Layer Bar -->
+    <!-- Top Floating Controls: Mobile Toggle + Year & Map Layer Bar + Itinerary Selector -->
     <header class="fixed top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex flex-col items-end gap-2 pointer-events-none">
       <!-- Mobile Toggle Button for Year & Layer Controls -->
       <div class="sm:hidden pointer-events-auto">
@@ -265,19 +265,19 @@
         <!-- Map Layer Switcher -->
         <div id="layer-switcher-group" class="flex items-center gap-1" role="group" aria-label="Switch map style"></div>
       </div>
-    </header>
 
-    <!-- Bottom Floating Stack: Slim Route Selector Strip + Trip Playback & Waypoint Card -->
-    <section
-      aria-label="Route selector and trip playback controls"
-      class="fixed bottom-2.5 left-2.5 right-2.5 sm:bottom-4 sm:left-4 sm:right-4 z-20 flex flex-col items-center gap-2 pointer-events-none"
-    >
-      <!-- Horizontal Route Pill Bar -->
+      <!-- Horizontal Itinerary Selector Pill Bar (under the year selector) -->
       <div
         id="route-selector-strip"
         class="pointer-events-auto glass-subtle px-2 py-1.5 rounded-2xl flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar"
       ></div>
+    </header>
 
+    <!-- Bottom Floating Stack: Trip Playback & Waypoint Card -->
+    <section
+      aria-label="Trip playback and waypoint controls"
+      class="fixed bottom-2.5 left-2.5 right-2.5 sm:bottom-4 sm:left-4 sm:right-4 z-20 flex flex-col items-center gap-2 pointer-events-none"
+    >
       <!-- Trip Playback & Waypoint Card -->
       <div
         id="trip-info-card"
@@ -544,7 +544,7 @@
       }
     };
 
-    const YEAR_FILTERS = ['ALL', '2026', '2025', '2024', '2023', '2016', '2007'];
+    const YEAR_FILTERS = ['2026', '2025', '2024', '2023', '2016', '2007'];
 
     const MAP_LAYERS = [
       { id: 'normal', label: 'Map' },
@@ -556,7 +556,7 @@
 
     // Core UI & playback state
     const state = {
-      selectedYear: 'ALL',
+      selectedYear: '2026',
       selectedLayer: 'normal',
       selectedRouteId: 'sydney-to-melbourne-2026',
       isPlaying: false,
@@ -600,9 +600,7 @@
     let lastFrameTime = null;
     const BASE_PCT_PER_SECOND = 11.5;
 
-    // MP3 & Web Audio ambient travel state
-    const MP3_TRACK_URL = 'https://latitude900.com/music/TakeItEasyMBB.mp3';
-    let mp3AudioEl = null;
+    // Web Audio ambient travel synth state
     let audioCtx = null;
     let musicGain = null;
     let musicIntervalId = null;
@@ -661,7 +659,7 @@
     }
 
     /**
-     * Initializes Web Audio API ambient travel notes as an optional fallback.
+     * Initializes Web Audio API ambient travel notes.
      */
     function initAmbientMusicEngine() {
       if (audioCtx) return;
@@ -698,37 +696,18 @@
       }
     }
 
-    function ensureMp3AudioElement() {
-      if (!mp3AudioEl) {
-        mp3AudioEl = new Audio(MP3_TRACK_URL);
-        mp3AudioEl.loop = true;
-        mp3AudioEl.preload = 'auto';
-        mp3AudioEl.addEventListener('ended', () => {
-          stopMusicPlayback();
-        });
-      }
-      return mp3AudioEl;
-    }
-
     function startMusicPlayback() {
       try {
-        const audio = ensureMp3AudioElement();
-        isMusicPlaying = true;
-        updateMusicButtonUI();
-
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.then === 'function') {
-          playPromise.catch(() => {
-            initAmbientMusicEngine();
-            if (audioCtx && audioCtx.state === 'suspended') {
-              audioCtx.resume();
-            }
-            if (musicIntervalId === null) {
-              playAmbientStepNote();
-              musicIntervalId = window.setInterval(playAmbientStepNote, 920);
-            }
-          });
+        initAmbientMusicEngine();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
         }
+        isMusicPlaying = true;
+        if (musicIntervalId === null) {
+          playAmbientStepNote();
+          musicIntervalId = window.setInterval(playAmbientStepNote, 920);
+        }
+        updateMusicButtonUI();
       } catch (err) {
         isMusicPlaying = false;
         updateMusicButtonUI();
@@ -737,11 +716,6 @@
 
     function stopMusicPlayback() {
       isMusicPlaying = false;
-      if (mp3AudioEl) {
-        try {
-          mp3AudioEl.pause();
-        } catch (err) {}
-      }
       if (musicIntervalId !== null) {
         clearInterval(musicIntervalId);
         musicIntervalId = null;
@@ -884,7 +858,6 @@
       const list = allIds.map((id) =>
         state.loadedDatasets[id] || normalizeRouteRecord(id, window.DM_TRAVEL_DATASETS?.[id])
       );
-      if (state.selectedYear === 'ALL') return list;
       return list.filter((r) => r.filterGroup === state.selectedYear);
     }
 
@@ -901,7 +874,6 @@
     /**
      * Samples position, bearing, drawn coordinates, and active stop along a route
      * for progressPct in [0, 100].
-     * When clampedPct <= 0, hasDrawnLine is false so no connecting line is drawn before pressing play.
      */
     function sampleRouteAtProgress(route, progressPct) {
       const stops = route.stops;
@@ -913,8 +885,7 @@
           lng: 151.1155,
           bearing: 0,
           stopIndex: 0,
-          hasDrawnLine: false,
-          drawnCoords: [[-33.8804, 151.1155], [-33.8805, 151.1156]]
+          drawnCoords: [[-33.8804, 151.1155], [-33.8804, 151.1155]]
         };
       }
 
@@ -926,10 +897,9 @@
           lng: first.lng,
           bearing: computeBearing(first.lat, first.lng, second.lat, second.lng),
           stopIndex: 0,
-          hasDrawnLine: false,
           drawnCoords: [
             [first.lat, first.lng],
-            [first.lat, first.lng]
+            [second.lat, second.lng]
           ]
         };
       }
@@ -953,7 +923,7 @@
       drawnCoords.push([lat, lng]);
 
       if (drawnCoords.length < 2) {
-        drawnCoords.unshift([stops[0].lat, stops[0].lng]);
+        drawnCoords.push([lat + 0.0001, lng + 0.0001]);
       }
 
       const stopIndex = localT >= 0.65 ? Math.min(stops.length - 1, segIdx + 1) : segIdx;
@@ -963,7 +933,6 @@
         lng,
         bearing,
         stopIndex,
-        hasDrawnLine: true,
         drawnCoords
       };
     }
@@ -997,7 +966,7 @@
             onclick="selectYearFilter('${yr}')"
             class="px-2.5 py-1 rounded-xl border font-mono text-[11px] font-medium transition cursor-pointer shrink-0 ${cls}"
           >
-            ${yr === 'ALL' ? 'All Years' : yr}
+            ${yr}
           </button>
         `;
       }).join('');
@@ -1028,7 +997,7 @@
     }
 
     /**
-     * Renders the horizontal route selector strip.
+     * Renders the horizontal itinerary selector strip.
      */
     function renderRouteStrip() {
       const container = document.getElementById('route-selector-strip');
@@ -1036,7 +1005,7 @@
 
       const filtered = getFilteredRoutes();
       if (filtered.length === 0) {
-        container.innerHTML = `<span class="px-3 py-1 font-mono text-xs text-fog">No routes in ${escapeHtml(state.selectedYear)}</span>`;
+        container.innerHTML = `<span class="px-3 py-1 font-mono text-xs text-fog">No itineraries in ${escapeHtml(state.selectedYear)}</span>`;
         return;
       }
 
@@ -1187,9 +1156,9 @@
               type="button"
               onclick="togglePlayPause()"
               aria-label="${state.isPlaying ? 'Pause route drawing' : 'Play route drawing'}"
-              class="px-3.5 py-1.5 rounded-xl bg-ember hover:bg-ember/90 text-white font-mono text-xs font-semibold transition cursor-pointer shrink-0 shadow-sm flex items-center justify-center min-w-[44px]"
+              class="px-3 py-1.5 rounded-xl bg-ember hover:bg-ember/90 text-white font-mono text-xs font-semibold transition cursor-pointer shrink-0 shadow-sm"
             >
-              ${state.isPlaying ? '❚❚' : '▶'}
+              ${state.isPlaying ? 'Pause' : 'Draw'}
             </button>
 
             <button
@@ -1464,6 +1433,15 @@
         hereLocationPinMarkers = [];
       }
 
+      const fullLineString = createHereLineString(route.stops.map((s) => [s.lat, s.lng]));
+      const guideLine = new H.map.Polyline(fullLineString, {
+        style: new H.map.SpatialStyle({
+          strokeColor: 'rgba(148, 163, 184, 0.45)',
+          lineWidth: 3,
+          lineDash: [6, 6]
+        })
+      });
+
       const initialSample = sampleRouteAtProgress(route, state.progressPct);
       const progressLineString = createHereLineString(initialSample.drawnCoords);
       hereProgressLine = new H.map.Polyline(progressLineString, {
@@ -1472,9 +1450,8 @@
           lineWidth: 5
         })
       });
-      hereProgressLine.setVisibility(Boolean(initialSample.hasDrawnLine));
 
-      hereRouteLines = [hereProgressLine];
+      hereRouteLines = [guideLine, hereProgressLine];
       hereMap.addObjects(hereRouteLines);
 
       hereLocationPinMarkers = route.stops.map((stop, idx) => {
@@ -1511,13 +1488,8 @@
       if (!hereMap) return;
 
       if (hereProgressLine) {
-        if (sample.hasDrawnLine) {
-          const updatedLineString = createHereLineString(sample.drawnCoords);
-          hereProgressLine.setGeometry(updatedLineString);
-          hereProgressLine.setVisibility(true);
-        } else {
-          hereProgressLine.setVisibility(false);
-        }
+        const updatedLineString = createHereLineString(sample.drawnCoords);
+        hereProgressLine.setGeometry(updatedLineString);
       }
 
       if (hereVehicleDomMarker) {
@@ -1815,7 +1787,7 @@
     }
 
     /**
-     * Renders the fallback Demo Canvas with grid, progressive drawn line (only after progress > 0),
+     * Renders the fallback Demo Canvas with grid, guide line, progressive drawn line,
      * pinned stops, and traveler marker.
      */
     function renderDemoCanvas() {
@@ -1879,24 +1851,33 @@
 
       const bounds = { minLat, maxLat, minLng, maxLng };
 
-      // Only draw connecting route line once progress > 0 (after pressing play/scrubbing)
-      if (sample.hasDrawnLine && sample.drawnCoords.length >= 2) {
-        ctx.save();
-        ctx.beginPath();
-        sample.drawnCoords.forEach((pair, i) => {
-          const pt = projectDemoCoord(pair[0], pair[1], bounds, width, height);
-          if (i === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
-        });
-        ctx.strokeStyle = '#EA580C';
-        ctx.lineWidth = 4.5;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.stroke();
-        ctx.restore();
-      }
+      ctx.save();
+      ctx.beginPath();
+      stops.forEach((s, i) => {
+        const pt = projectDemoCoord(s.lat, s.lng, bounds, width, height);
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+      ctx.restore();
 
-      // Pinned stops & labels
+      ctx.save();
+      ctx.beginPath();
+      sample.drawnCoords.forEach((pair, i) => {
+        const pt = projectDemoCoord(pair[0], pair[1], bounds, width, height);
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = '#EA580C';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+
       stops.forEach((stop, idx) => {
         const pt = projectDemoCoord(stop.lat, stop.lng, bounds, width, height);
         const isActive = idx === sample.stopIndex;
@@ -1915,7 +1896,6 @@
         ctx.fillText(`${idx + 1}. ${stop.name}`, pt.x + 8, pt.y - 6);
       });
 
-      // Traveler marker
       const travelerPt = projectDemoCoord(sample.lat, sample.lng, bounds, width, height);
       ctx.beginPath();
       ctx.arc(travelerPt.x, travelerPt.y, 13, 0, Math.PI * 2);
