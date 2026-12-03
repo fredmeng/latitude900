@@ -310,8 +310,6 @@
       'cycling-around-taiwan-2007': './dataset/2007_taiwan.js'
     };
 
-    const ROUTE_MUSIC_URL = 'https://latitude900.com/music/TakeItEasyMBB.mp3';
-
     /**
      * Built-in fallback metadata and coordinates per route so the app remains
      * immediately runnable even if an external ./dataset/*.js file fails to load.
@@ -602,9 +600,15 @@
     let lastFrameTime = null;
     const BASE_PCT_PER_SECOND = 11.5;
 
-    // MP3 & Web Audio music state
-    let mp3Audio = null;
+    // MP3 & Web Audio ambient travel state
+    const MP3_TRACK_URL = 'https://latitude900.com/music/TakeItEasyMBB.mp3';
+    let mp3AudioEl = null;
+    let audioCtx = null;
+    let musicGain = null;
+    let musicIntervalId = null;
     let isMusicPlaying = false;
+    let noteStep = 0;
+    const ROUTE_SCALE_NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
 
     /**
      * Escapes HTML special characters for safe template insertion.
@@ -657,55 +661,73 @@
     }
 
     /**
-     * Initializes the HTMLAudioElement for the route MP3 track.
+     * Initializes Web Audio API ambient travel notes as an optional fallback.
      */
-    function initRouteMusicPlayer() {
-      if (mp3Audio) return mp3Audio;
-      mp3Audio = new Audio(ROUTE_MUSIC_URL);
-      mp3Audio.loop = true;
-      mp3Audio.preload = 'auto';
-      mp3Audio.volume = 0.65;
-
-      mp3Audio.addEventListener('play', () => {
-        isMusicPlaying = true;
-        updateMusicButtonUI();
-      });
-
-      mp3Audio.addEventListener('pause', () => {
-        isMusicPlaying = false;
-        updateMusicButtonUI();
-      });
-
-      mp3Audio.addEventListener('ended', () => {
-        if (!mp3Audio.loop) {
-          isMusicPlaying = false;
-          updateMusicButtonUI();
-        }
-      });
-
-      return mp3Audio;
+    function initAmbientMusicEngine() {
+      if (audioCtx) return;
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      audioCtx = new AudioContextCtor();
+      musicGain = audioCtx.createGain();
+      musicGain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+      musicGain.connect(audioCtx.destination);
     }
 
-    /**
-     * Starts playing TakeItEasyMBB.mp3.
-     */
+    function playAmbientStepNote() {
+      if (!audioCtx || !musicGain || !isMusicPlaying) return;
+      try {
+        const now = audioCtx.currentTime;
+        const freq = ROUTE_SCALE_NOTES[noteStep % ROUTE_SCALE_NOTES.length];
+        noteStep += 1;
+
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.exponentialRampToValueAtTime(0.075, now + 0.08);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+
+        osc.connect(env);
+        env.connect(musicGain);
+        osc.start(now);
+        osc.stop(now + 1.1);
+      } catch (err) {
+        // Ignore audio scheduling errors before user interaction
+      }
+    }
+
+    function ensureMp3AudioElement() {
+      if (!mp3AudioEl) {
+        mp3AudioEl = new Audio(MP3_TRACK_URL);
+        mp3AudioEl.loop = true;
+        mp3AudioEl.preload = 'auto';
+        mp3AudioEl.addEventListener('ended', () => {
+          stopMusicPlayback();
+        });
+      }
+      return mp3AudioEl;
+    }
+
     function startMusicPlayback() {
       try {
-        const audio = initRouteMusicPlayer();
+        const audio = ensureMp3AudioElement();
+        isMusicPlaying = true;
+        updateMusicButtonUI();
+
         const playPromise = audio.play();
         if (playPromise && typeof playPromise.then === 'function') {
-          playPromise
-            .then(() => {
-              isMusicPlaying = true;
-              updateMusicButtonUI();
-            })
-            .catch(() => {
-              // Autoplay or network blocked; keep UI accurate
-              updateMusicButtonUI();
-            });
-        } else {
-          isMusicPlaying = true;
-          updateMusicButtonUI();
+          playPromise.catch(() => {
+            initAmbientMusicEngine();
+            if (audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume();
+            }
+            if (musicIntervalId === null) {
+              playAmbientStepNote();
+              musicIntervalId = window.setInterval(playAmbientStepNote, 920);
+            }
+          });
         }
       } catch (err) {
         isMusicPlaying = false;
@@ -713,24 +735,20 @@
       }
     }
 
-    /**
-     * Pauses TakeItEasyMBB.mp3 playback.
-     */
     function stopMusicPlayback() {
-      try {
-        if (mp3Audio) {
-          mp3Audio.pause();
-        }
-      } catch (err) {
-        // Ignore pause errors
-      }
       isMusicPlaying = false;
+      if (mp3AudioEl) {
+        try {
+          mp3AudioEl.pause();
+        } catch (err) {}
+      }
+      if (musicIntervalId !== null) {
+        clearInterval(musicIntervalId);
+        musicIntervalId = null;
+      }
       updateMusicButtonUI();
     }
 
-    /**
-     * Toggles TakeItEasyMBB.mp3 playback manually from the Music button.
-     */
     function toggleMusicPlayback() {
       if (isMusicPlaying) {
         stopMusicPlayback();
@@ -749,7 +767,7 @@
         btn.className =
           'px-2 py-1 rounded-lg bg-pine/25 text-pine border border-pine/50 font-mono text-[10px] sm:text-xs hover:bg-pine/35 transition cursor-pointer flex items-center gap-1';
         if (icon) icon.textContent = '♫';
-        if (label) label.textContent = 'Playing';
+        if (label) label.textContent = 'Music On';
       } else {
         btn.className =
           'px-2 py-1 rounded-lg bg-white/8 text-bone border border-white/12 font-mono text-[10px] sm:text-xs hover:bg-white/15 transition cursor-pointer flex items-center gap-1';
@@ -782,7 +800,7 @@
           name,
           zhName,
           fullLabel,
-          legNote: idx === 0 ? `Origin: ${fullLabel}` : `Leg ${idx} → ${name}`
+          legNote: ''
         };
       });
 
@@ -883,6 +901,7 @@
     /**
      * Samples position, bearing, drawn coordinates, and active stop along a route
      * for progressPct in [0, 100].
+     * When clampedPct <= 0, hasDrawnLine is false so no connecting line is drawn before pressing play.
      */
     function sampleRouteAtProgress(route, progressPct) {
       const stops = route.stops;
@@ -894,7 +913,8 @@
           lng: 151.1155,
           bearing: 0,
           stopIndex: 0,
-          drawnCoords: [[-33.8804, 151.1155], [-33.8804, 151.1155]]
+          hasDrawnLine: false,
+          drawnCoords: [[-33.8804, 151.1155], [-33.8805, 151.1156]]
         };
       }
 
@@ -906,9 +926,10 @@
           lng: first.lng,
           bearing: computeBearing(first.lat, first.lng, second.lat, second.lng),
           stopIndex: 0,
+          hasDrawnLine: false,
           drawnCoords: [
             [first.lat, first.lng],
-            [second.lat, second.lng]
+            [first.lat, first.lng]
           ]
         };
       }
@@ -932,7 +953,7 @@
       drawnCoords.push([lat, lng]);
 
       if (drawnCoords.length < 2) {
-        drawnCoords.push([lat + 0.0001, lng + 0.0001]);
+        drawnCoords.unshift([stops[0].lat, stops[0].lng]);
       }
 
       const stopIndex = localT >= 0.65 ? Math.min(stops.length - 1, segIdx + 1) : segIdx;
@@ -942,6 +963,7 @@
         lng,
         bearing,
         stopIndex,
+        hasDrawnLine: true,
         drawnCoords
       };
     }
@@ -1097,10 +1119,6 @@
         })
         .join('');
 
-      const playIconSvg = state.isPlaying
-        ? `<svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`
-        : `<svg class="w-3.5 h-3.5 fill-current translate-x-[0.5px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>`;
-
       card.innerHTML = `
         <div class="flex flex-col gap-2.5">
           <!-- Top Row: Route Title + Action Buttons -->
@@ -1130,11 +1148,11 @@
                 type="button"
                 id="music-toggle-btn"
                 onclick="toggleMusicPlayback()"
-                title="Toggle TakeItEasyMBB.mp3"
+                title="Toggle ambient music"
                 class="px-2 py-1 rounded-lg border font-mono text-[10px] sm:text-xs transition cursor-pointer flex items-center gap-1 ${musicCls}"
               >
                 <span id="music-icon" aria-hidden="true">${isMusicPlaying ? '♫' : '♪'}</span>
-                <span id="music-label" class="hidden sm:inline">${isMusicPlaying ? 'Playing' : 'Music'}</span>
+                <span id="music-label" class="hidden sm:inline">${isMusicPlaying ? 'Music On' : 'Music'}</span>
               </button>
 
               <button
@@ -1167,20 +1185,17 @@
           <div class="flex items-center gap-2">
             <button
               type="button"
-              id="play-route-btn"
               onclick="togglePlayPause()"
-              aria-label="${state.isPlaying ? 'Pause route and music' : 'Play route and music'}"
-              title="${state.isPlaying ? 'Pause' : 'Play'}"
-              class="w-9 h-8 rounded-xl bg-ember hover:bg-ember/90 text-white font-mono text-xs font-semibold transition cursor-pointer shrink-0 shadow-sm flex items-center justify-center"
+              aria-label="${state.isPlaying ? 'Pause route drawing' : 'Play route drawing'}"
+              class="px-3.5 py-1.5 rounded-xl bg-ember hover:bg-ember/90 text-white font-mono text-xs font-semibold transition cursor-pointer shrink-0 shadow-sm flex items-center justify-center min-w-[44px]"
             >
-              ${playIconSvg}
+              ${state.isPlaying ? '❚❚' : '▶'}
             </button>
 
             <button
               type="button"
               onclick="replayRoute()"
               title="Replay route from start"
-              aria-label="Replay route from start"
               class="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-bone border border-white/12 font-mono text-xs transition cursor-pointer shrink-0"
             >
               ↺
@@ -1294,10 +1309,11 @@
     function togglePlayPause() {
       if (state.isPlaying) {
         stopAnimation();
-        stopMusicPlayback();
       } else {
         startAnimation();
-        startMusicPlayback();
+        if (!isMusicPlaying) {
+          startMusicPlayback();
+        }
       }
     }
 
@@ -1314,7 +1330,9 @@
       }
       renderTripOverlay();
       startAnimation();
-      startMusicPlayback();
+      if (!isMusicPlaying) {
+        startMusicPlayback();
+      }
     }
 
     function startAnimation() {
@@ -1446,15 +1464,6 @@
         hereLocationPinMarkers = [];
       }
 
-      const fullLineString = createHereLineString(route.stops.map((s) => [s.lat, s.lng]));
-      const guideLine = new H.map.Polyline(fullLineString, {
-        style: new H.map.SpatialStyle({
-          strokeColor: 'rgba(148, 163, 184, 0.45)',
-          lineWidth: 3,
-          lineDash: [6, 6]
-        })
-      });
-
       const initialSample = sampleRouteAtProgress(route, state.progressPct);
       const progressLineString = createHereLineString(initialSample.drawnCoords);
       hereProgressLine = new H.map.Polyline(progressLineString, {
@@ -1463,16 +1472,17 @@
           lineWidth: 5
         })
       });
+      hereProgressLine.setVisibility(Boolean(initialSample.hasDrawnLine));
 
-      hereRouteLines = [guideLine, hereProgressLine];
+      hereRouteLines = [hereProgressLine];
       hereMap.addObjects(hereRouteLines);
 
-      const sample = sampleRouteAtProgress(route, state.progressPct);
       hereLocationPinMarkers = route.stops.map((stop, idx) => {
-        const isActive = idx === sample.stopIndex;
-        const isVisited = idx < sample.stopIndex;
+        const isActive = idx === initialSample.stopIndex;
+        const isVisited = idx < initialSample.stopIndex;
         const domIcon = new H.map.DomIcon(createHerePinElement(stop, idx, isActive, isVisited));
-        return new H.map.DomMarker({ lat: stop.lat, lng: stop.lng }, { icon: domIcon });
+        const marker = new H.map.DomMarker({ lat: stop.lat, lng: stop.lng }, { icon: domIcon });
+        return marker;
       });
 
       hereMap.addObjects(hereLocationPinMarkers);
@@ -1501,8 +1511,13 @@
       if (!hereMap) return;
 
       if (hereProgressLine) {
-        const updatedLineString = createHereLineString(sample.drawnCoords);
-        hereProgressLine.setGeometry(updatedLineString);
+        if (sample.hasDrawnLine) {
+          const updatedLineString = createHereLineString(sample.drawnCoords);
+          hereProgressLine.setGeometry(updatedLineString);
+          hereProgressLine.setVisibility(true);
+        } else {
+          hereProgressLine.setVisibility(false);
+        }
       }
 
       if (hereVehicleDomMarker) {
@@ -1603,9 +1618,7 @@
             vm.setLookAtData(
               {
                 position: { lat: sample.lat, lng: sample.lng, alt: 0 },
-                zoom: state.isPlaying
-                  ? Math.max(baseZoom, 8.2 * completionEase + 4.2 * (1 - completionEase))
-                  : baseZoom
+                zoom: state.isPlaying ? Math.max(baseZoom, 8.2 * completionEase + 4.2 * (1 - completionEase)) : baseZoom
               },
               !force
             );
@@ -1725,6 +1738,16 @@
           }
         });
 
+        window.addEventListener('resize', () => {
+          if (hereMap) {
+            hereMap.getViewPort().resize();
+          }
+          if (state.engineMode === 'demo') {
+            resizeDemoCanvas();
+            renderDemoCanvas();
+          }
+        });
+
         state.engineMode = 'here';
         setMapLayer(state.selectedLayer);
         rebuildHereRouteOverlay(route);
@@ -1792,7 +1815,7 @@
     }
 
     /**
-     * Renders the fallback Demo Canvas with grid, guide line, progressive drawn line,
+     * Renders the fallback Demo Canvas with grid, progressive drawn line (only after progress > 0),
      * pinned stops, and traveler marker.
      */
     function renderDemoCanvas() {
@@ -1856,33 +1879,24 @@
 
       const bounds = { minLat, maxLat, minLng, maxLng };
 
-      ctx.save();
-      ctx.beginPath();
-      stops.forEach((s, i) => {
-        const pt = projectDemoCoord(s.lat, s.lng, bounds, width, height);
-        if (i === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      });
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([6, 6]);
-      ctx.stroke();
-      ctx.restore();
+      // Only draw connecting route line once progress > 0 (after pressing play/scrubbing)
+      if (sample.hasDrawnLine && sample.drawnCoords.length >= 2) {
+        ctx.save();
+        ctx.beginPath();
+        sample.drawnCoords.forEach((pair, i) => {
+          const pt = projectDemoCoord(pair[0], pair[1], bounds, width, height);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.strokeStyle = '#EA580C';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
 
-      ctx.save();
-      ctx.beginPath();
-      sample.drawnCoords.forEach((pair, i) => {
-        const pt = projectDemoCoord(pair[0], pair[1], bounds, width, height);
-        if (i === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      });
-      ctx.strokeStyle = '#EA580C';
-      ctx.lineWidth = 4.5;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-      ctx.restore();
-
+      // Pinned stops & labels
       stops.forEach((stop, idx) => {
         const pt = projectDemoCoord(stop.lat, stop.lng, bounds, width, height);
         const isActive = idx === sample.stopIndex;
@@ -1901,6 +1915,7 @@
         ctx.fillText(`${idx + 1}. ${stop.name}`, pt.x + 8, pt.y - 6);
       });
 
+      // Traveler marker
       const travelerPt = projectDemoCoord(sample.lat, sample.lng, bounds, width, height);
       ctx.beginPath();
       ctx.arc(travelerPt.x, travelerPt.y, 13, 0, Math.PI * 2);
@@ -1962,16 +1977,6 @@
       );
     }
 
-    window.addEventListener('resize', () => {
-      if (hereMap) {
-        hereMap.getViewPort().resize();
-      }
-      if (state.engineMode === 'demo') {
-        resizeDemoCanvas();
-        renderDemoCanvas();
-      }
-    });
-
     /**
      * Bootstraps the application on DOMContentLoaded.
      */
@@ -1979,7 +1984,6 @@
       renderYearFilters();
       renderLayerSwitcher();
       bindDemoCanvasEvents();
-      initRouteMusicPlayer();
 
       await loadRouteDataset(state.selectedRouteId);
       renderRouteStrip();
