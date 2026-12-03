@@ -600,16 +600,435 @@
       renderTripOverlay();
     }
 
-    // HERE Maps v3.2 objects
-    let herePlatform = null;
-    let hereMap = null;
-    let hereBehavior = null;
-    let hereUi = null;
-    let hereDefaultLayers = null;
-    const hereRouteLines = new Map();
-    let hereProgressLine = null;
-    let hereVehicleDomMarker = null;
-    let hereLocationPinMarkers = [];
+    function toggleMobileControls() {
+      state.mobileControlsOpen = !state.mobileControlsOpen;
+      const panel = document.getElementById('filter-layer-panel');
+      const btn = document.getElementById('mobile-controls-toggle');
+      if (panel) {
+        panel.classList.toggle('hidden', !state.mobileControlsOpen);
+        panel.classList.toggle('flex', state.mobileControlsOpen);
+      }
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(state.mobileControlsOpen));
+        btn.textContent = state.mobileControlsOpen ? 'Years & Map ▴' : 'Years & Map ▾';
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getFilteredRoutes() {
+      if (state.activeYear === 'all') return ROUTES;
+      return ROUTES.filter((r) => r.filterGroup === state.activeYear);
+    }
+
+    function getSelectedRoute() {
+      return ROUTES.find((r) => r.id === state.selectedRouteId) || ROUTES[0];
+    }
+
+    /**
+     * Dynamically loads `./dataset/<file>.js` if not already loaded, merges
+     * registered `{ meta, coords }` into the matching `ROUTES` entry, and falls back
+     * gracefully if loading fails.
+     */
+    async function loadRouteDataset(routeId) {
+      const route = ROUTES.find((r) => r.id === routeId) || ROUTES[0];
+      if (!route) return null;
+
+      function applyRegisteredDataset(ds) {
+        if (!ds || !Array.isArray(ds.coords) || ds.coords.length === 0) return;
+        route.coords = ds.coords.map((pt) => [Number(pt[0]), Number(pt[1]), pt[2] || '']);
+        if (ds.meta) {
+          if (ds.meta.title) route.title = ds.meta.title;
+          if (ds.meta.description) route.summary = ds.meta.description;
+        }
+        if (ds.year) route.year = ds.year;
+        if (ds.filterGroup) route.filterGroup = ds.filterGroup;
+        if (ds.shortLabel) route.shortLabel = ds.shortLabel;
+        if (ds.corridor) route.corridor = ds.corridor;
+        if (ds.url) route.url = ds.url;
+        route.sampleMeta = `${route.coords.length} pinned stops · ${route.year}`;
+        route.stops = buildStopsFromCoords(route.coords, route.summary);
+      }
+
+      if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[route.id]) {
+        applyRegisteredDataset(window.DM_TRAVEL_DATASETS[route.id]);
+        datasetLoadStatus.set(route.id, 'loaded');
+        return route;
+      }
+
+      const src = DATASET_FILES[route.id];
+      if (!src) {
+        datasetLoadStatus.set(route.id, 'fallback');
+        return route;
+      }
+
+      if (loadedDatasetScripts.has(route.id)) {
+        try {
+          await loadedDatasetScripts.get(route.id);
+        } catch (err) {
+          // Handled below via fallback
+        }
+        if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[route.id]) {
+          applyRegisteredDataset(window.DM_TRAVEL_DATASETS[route.id]);
+        }
+        return route;
+      }
+
+      const loadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = true;
+        script.onload = () => {
+          if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[route.id]) {
+            applyRegisteredDataset(window.DM_TRAVEL_DATASETS[route.id]);
+            datasetLoadStatus.set(route.id, 'loaded');
+          } else {
+            datasetLoadStatus.set(route.id, 'fallback');
+          }
+          resolve(route);
+        };
+        script.onerror = (err) => {
+          datasetLoadStatus.set(route.id, 'fallback');
+          reject(err);
+        };
+        document.head.appendChild(script);
+      }).catch(() => route);
+
+      loadedDatasetScripts.set(route.id, loadPromise);
+      await loadPromise;
+      return route;
+    }
+
+    /**
+     * Interpolates position, cumulative trail coordinates, and bearing along a
+     * route's coordinate array at progress `pct` (0..100).
+     */
+    function sampleRouteAtProgress(coords, pct) {
+      if (!Array.isArray(coords) || coords.length === 0) {
+        return { latLng: [-33.8804, 151.1155], trailCoords: [], headingDeg: 0 };
+      }
+      if (coords.length === 1) {
+        return {
+          latLng: [coords[0][0], coords[0][1]],
+          trailCoords: [[coords[0][0], coords[0][1]]],
+          headingDeg: 0
+        };
+      }
+
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      const segmentCount = coords.length - 1;
+      const scaled = (clamped / 100) * segmentCount;
+      const segIndex = Math.min(segmentCount - 1, Math.floor(scaled));
+      const segFrac = scaled - segIndex;
+
+      const [lat1, lng1] = coords[segIndex];
+      const [lat2, lng2] = coords[segIndex + 1];
+
+      const curLat = lat1 + (lat2 - lat1) * segFrac;
+      const curLng = lng1 + (lng2 - lng1) * segFrac;
+
+      const trailCoords = [];
+      for (let i = 0; i <= segIndex; i++) {
+        trailCoords.push([coords[i][0], coords[i][1]]);
+      }
+      const lastTrail = trailCoords[trailCoords.length - 1];
+      if (!lastTrail || Math.abs(lastTrail[0] - curLat) > 1e-7 || Math.abs(lastTrail[1] - curLng) > 1e-7) {
+        trailCoords.push([curLat, curLng]);
+      }
+
+      const dLng = ((lng2 - lng1) * Math.PI) / 180;
+      const lat1Rad = (lat1 * Math.PI) / 180;
+      const lat2Rad = (lat2 * Math.PI) / 180;
+      const y = Math.sin(dLng) * Math.cos(lat2Rad);
+      const x =
+        Math.cos(lat1Rad) * Math.sin(lat2Rad) -
+        Math.sin(lat1Rad) * Math.cos(lat2Rad) * Math.cos(dLng);
+      const bearingDeg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+
+      return {
+        latLng: [curLat, curLng],
+        trailCoords,
+        headingDeg: bearingDeg
+      };
+    }
+
+    function createHereLineString(points, ensureTwoPoints = false) {
+      const ls = new H.geo.LineString();
+      const safePts = Array.isArray(points) ? points : [];
+      safePts.forEach(([lat, lng]) => {
+        if (typeof lat === 'number' && typeof lng === 'number' && !Number.isNaN(lat) && !Number.isNaN(lng)) {
+          ls.pushLatLngAlt(lat, lng, 0);
+        }
+      });
+      if (ensureTwoPoints && ls.getPointCount() === 1) {
+        const first = safePts[0];
+        ls.pushLatLngAlt(first[0] + 0.0001, first[1] + 0.0001, 0);
+      }
+      return ls;
+    }
+
+    function createLocationPinElement(label, index, isCurrent, isReached) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = [
+        'display:inline-flex;',
+        'align-items:center;',
+        'gap:5px;',
+        'padding:2px 7px;',
+        'border-radius:9999px;',
+        'font-family:"JetBrains Mono",monospace;',
+        'font-size:10px;',
+        'line-height:1.2;',
+        'white-space:nowrap;',
+        'cursor:pointer;',
+        'transform:translate(-50%,-100%);',
+        isCurrent
+          ? 'background:#E06D3B;color:#F5F2EB;border:1.5px solid #F5F2EB;box-shadow:0 0 12px rgba(224,109,59,0.8);z-index:20;'
+          : isReached
+          ? 'background:rgba(15,20,28,0.92);color:#34A886;border:1px solid rgba(52,168,134,0.65);'
+          : 'background:rgba(15,20,28,0.84);color:#F5F2EB;border:1px solid rgba(245,242,235,0.22);'
+      ].join('');
+
+      const dot = document.createElement('span');
+      dot.style.cssText = [
+        'width:6px;',
+        'height:6px;',
+        'border-radius:9999px;',
+        'flex-shrink:0;',
+        isCurrent ? 'background:#F5F2EB;' : 'background:#E06D3B;'
+      ].join('');
+
+      const txt = document.createElement('span');
+      txt.textContent = `${index + 1}. ${label}`;
+
+      wrap.appendChild(dot);
+      wrap.appendChild(txt);
+      return wrap;
+    }
+
+    function rebuildHereRoutePolylines() {
+      if (!state.useHereEngine || !hereMap) return;
+      hereRouteLines.forEach((polyline) => {
+        try {
+          hereMap.removeObject(polyline);
+        } catch (e) {
+          // ignore
+        }
+      });
+      hereRouteLines.clear();
+
+      ROUTES.forEach((route) => {
+        if (!Array.isArray(route.coords) || route.coords.length < 2) return;
+        const ls = createHereLineString(route.coords, false);
+        const style = new H.map.SpatialStyle({
+          strokeColor: 'rgba(52, 168, 134, 0.65)',
+          lineWidth: 3,
+          lineDash: []
+        });
+        const polyline = new H.map.Polyline(ls, { style });
+        hereMap.addObject(polyline);
+        hereRouteLines.set(route.id, polyline);
+      });
+    }
+
+    function updateHereRouteStyles() {
+      if (!state.useHereEngine || !hereMap) return;
+      const visibleIds = new Set(getFilteredRoutes().map((r) => r.id));
+      const selected = getSelectedRoute();
+
+      hereRouteLines.forEach((polyline, routeId) => {
+        const isVisible = visibleIds.has(routeId);
+        const isSelected = selected && selected.id === routeId;
+
+        let strokeColor = 'rgba(148, 163, 184, 0.14)';
+        let lineWidth = 2;
+
+        if (isSelected && isVisible) {
+          strokeColor = 'rgba(224, 109, 59, 0.28)';
+          lineWidth = 4;
+        } else if (isVisible) {
+          strokeColor = 'rgba(52, 168, 134, 0.68)';
+          lineWidth = 3;
+        }
+
+        polyline.setStyle(
+          new H.map.SpatialStyle({
+            strokeColor,
+            lineWidth,
+            lineDash: []
+          })
+        );
+      });
+    }
+
+    function getHereBaseLayer(defaultLayers, layerMode) {
+      if (!defaultLayers) return null;
+      if (layerMode === 'satellite') {
+        return (
+          (defaultLayers.raster && defaultLayers.raster.satellite && defaultLayers.raster.satellite.map) ||
+          (defaultLayers.vector && defaultLayers.vector.satellite && defaultLayers.vector.satellite.map) ||
+          defaultLayers.normal.map
+        );
+      }
+      if (layerMode === 'terrain') {
+        return (
+          (defaultLayers.raster && defaultLayers.raster.terrain && defaultLayers.raster.terrain.map) ||
+          (defaultLayers.vector && defaultLayers.vector.terrain && defaultLayers.vector.terrain.map) ||
+          defaultLayers.normal.map
+        );
+      }
+      return (
+        (defaultLayers.vector && defaultLayers.vector.normal && defaultLayers.vector.normal.map) ||
+        (defaultLayers.raster && defaultLayers.raster.normal && defaultLayers.raster.normal.map) ||
+        defaultLayers.normal.map
+      );
+    }
+
+    function setMapLayer(layerMode) {
+      state.mapLayer = layerMode;
+      renderLayerSwitcher();
+
+      if (state.useHereEngine && hereMap && hereDefaultLayers) {
+        try {
+          const baseLayer = getHereBaseLayer(hereDefaultLayers, layerMode);
+          if (baseLayer) {
+            hereMap.setBaseLayer(baseLayer);
+          }
+        } catch (err) {
+          // Keep current layer if switch isn't supported
+        }
+      } else if (!state.useHereEngine) {
+        drawDemoCanvas();
+      }
+    }
+
+    function destroyHereMap() {
+      hereLocationPinMarkers.forEach((marker) => {
+        try {
+          if (hereMap) hereMap.removeObject(marker);
+        } catch (e) {
+          // ignore
+        }
+      });
+      hereLocationPinMarkers = [];
+      hereRouteLines.clear();
+      hereProgressLine = null;
+      hereVehicleDomMarker = null;
+      hereBehavior = null;
+      hereUi = null;
+
+      if (hereMap) {
+        try {
+          hereMap.dispose();
+        } catch (e) {
+          // ignore
+        }
+        hereMap = null;
+      }
+      herePlatform = null;
+      hereDefaultLayers = null;
+    }
+
+    /**
+     * Initializes HERE Maps API v3.2 and falls back to Demo Canvas on failure.
+     */
+    function initHereMapEngine(apiKey) {
+      let step = 'init';
+      try {
+        if (!window.H || !H.service || !H.Map) {
+          throw new Error('HERE Maps JS v3.2 globals not loaded');
+        }
+
+        destroyHereMap();
+
+        const mapEl = document.getElementById('map-canvas');
+        const demoEl = document.getElementById('demo-canvas');
+        mapEl.style.display = 'block';
+        demoEl.style.display = 'none';
+
+        step = 'platform';
+        herePlatform = new H.service.Platform({
+          apikey: apiKey || HERE_API_KEY
+        });
+
+        step = 'default-layers';
+        hereDefaultLayers = herePlatform.createDefaultLayers();
+        const initialLayer = getHereBaseLayer(hereDefaultLayers, state.mapLayer);
+
+        step = 'map-instance';
+        const firstRoute = getSelectedRoute();
+        const startPt = (firstRoute && firstRoute.coords && firstRoute.coords[0]) || [-33.8804, 151.1155];
+
+        hereMap = new H.Map(mapEl, initialLayer, {
+          center: { lat: startPt[0], lng: startPt[1] },
+          zoom: 5,
+          pixelRatio: window.devicePixelRatio || 1
+        });
+
+        step = 'mapevents-ui';
+        hereBehavior = new H.mapevents.Behavior(new H.mapevents.MapEvents(hereMap));
+        hereUi = H.ui.UI.createDefault(hereMap, hereDefaultLayers);
+
+        step = 'plot-routes';
+        rebuildHereRoutePolylines();
+        updateHereRouteStyles();
+
+        step = 'init-motion-objects';
+        const initialLine = createHereLineString(
+          firstRoute.coords.slice(0, 2),
+          true
+        );
+        hereProgressLine = new H.map.Polyline(initialLine, {
+          style: new H.map.SpatialStyle({
+            strokeColor: '#E06D3B',
+            lineWidth: 5,
+            lineDash: []
+          })
+        });
+        hereMap.addObject(hereProgressLine);
+
+        const vehicleEl = document.createElement('div');
+        vehicleEl.id = 'here-vehicle-dom';
+        vehicleEl.style.cssText = [
+          'width:22px;',
+          'height:22px;',
+          'margin-left:-11px;',
+          'margin-top:-11px;',
+          'display:flex;',
+          'align-items:center;',
+          'justify-content:center;',
+          'border-radius:9999px;',
+          'background:#E06D3B;',
+          'color:#F5F2EB;',
+          'border:2px solid #F5F2EB;',
+          'box-shadow:0 0 14px rgba(224,109,59,0.85);',
+          'font-size:11px;',
+          'font-weight:700;',
+          'pointer-events:none;'
+        ].join('');
+        vehicleEl.textContent = '➤';
+
+        hereVehicleDomMarker = new H.map.DomMarker(
+          { lat: startPt[0], lng: startPt[1] },
+          { element: vehicleEl }
+        );
+        hereMap.addObject(hereVehicleDomMarker);
+
+        state.useHereEngine = true;
+        updateEngineBadge();
+        updateHereMotion();
+        focusMapOnRoute(firstRoute);
+      } catch (err) {
+        console.warn(`Failed to initialize HERE Maps v3.2 at [${step}]:`, err);
+        activateDemoCanvas();
+      }
+    }
 
     // Demo / Offline HTML5 Canvas fallback objects
     let demoCanvas = null;
