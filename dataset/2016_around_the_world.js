@@ -412,7 +412,7 @@
     id: "around-the-world-2016",
     year: "2016",
     filterGroup: "2016",
-    shortLabel: "Around the World (2016)",
+    shortLabel: "Around the World (2016-2019)",
     corridor: "Global Expedition · Multi-Continent",
     url: "https://latitude900.com/",
     meta,
