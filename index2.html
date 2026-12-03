@@ -576,6 +576,7 @@
       progressPct: 0, // 0..100 along selected route
       isPlaying: false,
       speedMultiplier: 1, // 1 or 2
+      autoZoom: true, // Zoom in while drawing lines, zoom out on finish/pause
       activeStopIndex: 0,
       useHereEngine: false,
       hereApiKey: HERE_API_KEY,
@@ -583,17 +584,14 @@
       mobileCardExpanded: false
     };
 
-    function toggleMobileControls() {
-      state.mobileControlsOpen = !state.mobileControlsOpen;
-      const panel = document.getElementById('filter-layer-panel');
-      const btn = document.getElementById('mobile-controls-toggle');
-      if (panel) {
-        panel.classList.toggle('hidden', !state.mobileControlsOpen);
-        panel.classList.toggle('flex', state.mobileControlsOpen);
-      }
-      if (btn) {
-        btn.setAttribute('aria-expanded', String(state.mobileControlsOpen));
-        btn.textContent = state.mobileControlsOpen ? 'Years & Map ▴' : 'Years & Map ▾';
+    function toggleAutoZoom() {
+      state.autoZoom = !state.autoZoom;
+      renderTripOverlay();
+      if (!state.autoZoom) {
+        zoomOutToFullRoute(getSelectedRoute());
+      } else if (state.isPlaying && state.progressPct > 0 && state.progressPct < 100) {
+        const sampled = sampleRouteAtProgress(getSelectedRoute().coords, state.progressPct);
+        zoomInAlongActiveLine(sampled);
       }
     }
 
@@ -631,537 +629,66 @@
     const BASE_PCT_PER_SECOND = 13.5;
 
     /**
-     * Applies a loaded external dataset ({ meta, coords, ... }) onto the matching route entry.
+     * Smoothly zooms out to frame the entire selected route.
      */
-    function applyDatasetToRoute(routeId, dataset) {
-      const route = ROUTES.find((r) => r.id === routeId);
-      if (!route || !dataset) return;
-
-      if (dataset.meta) {
-        if (dataset.meta.title) route.title = dataset.meta.title;
-        if (dataset.meta.description) route.summary = dataset.meta.description;
-      }
-      if (dataset.shortLabel) route.shortLabel = dataset.shortLabel;
-      if (dataset.corridor) route.corridor = dataset.corridor;
-      if (dataset.url) route.url = dataset.url;
-
-      if (Array.isArray(dataset.coords) && dataset.coords.length >= 2) {
-        route.coords = dataset.coords;
-        route.stops = buildStopsFromCoords(route.coords, route.summary);
-        route.sampleMeta = `${route.coords.length} pinned locations · ${route.year}`;
-      }
+    function zoomOutToFullRoute(route) {
+      focusMapOnRoute(route);
     }
 
     /**
-     * Dynamically loads an external route dataset script (`routes/<route-id>.js`).
+     * Dynamically zooms in around the active segment / moving marker while drawing the route.
      */
-    async function loadRouteDataset(routeId) {
-      const scriptUrl = DATASET_FILES[routeId];
-      if (!scriptUrl) {
-        datasetLoadStatus.set(routeId, 'Built-in');
-        updateDatasetBadge(routeId);
-        return getSelectedRoute();
-      }
+    function zoomInAlongActiveLine(sampled) {
+      if (!state.autoZoom || !sampled || !sampled.latLng) return;
+      const route = getSelectedRoute();
+      const [curLat, curLng] = sampled.latLng;
 
-      if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[routeId]) {
-        applyDatasetToRoute(routeId, window.DM_TRAVEL_DATASETS[routeId]);
-        datasetLoadStatus.set(routeId, 'Loaded');
-        updateDatasetBadge(routeId);
-        return getSelectedRoute();
-      }
-
-      if (loadedDatasetScripts.has(scriptUrl)) {
-        await loadedDatasetScripts.get(scriptUrl);
-        if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[routeId]) {
-          applyDatasetToRoute(routeId, window.DM_TRAVEL_DATASETS[routeId]);
-          datasetLoadStatus.set(routeId, 'Loaded');
-        }
-        updateDatasetBadge(routeId);
-        return getSelectedRoute();
-      }
-
-      datasetLoadStatus.set(routeId, 'Loading…');
-      updateDatasetBadge(routeId);
-
-      const loadPromise = new Promise((resolve) => {
-        const scriptEl = document.createElement('script');
-        scriptEl.src = scriptUrl;
-        scriptEl.async = true;
-
-        scriptEl.onload = () => {
-          if (window.DM_TRAVEL_DATASETS && window.DM_TRAVEL_DATASETS[routeId]) {
-            applyDatasetToRoute(routeId, window.DM_TRAVEL_DATASETS[routeId]);
-            datasetLoadStatus.set(routeId, 'Loaded: ' + scriptUrl);
-          } else {
-            datasetLoadStatus.set(routeId, 'Fallback (no dataset export)');
-          }
-          resolve();
-        };
-
-        scriptEl.onerror = () => {
-          datasetLoadStatus.set(routeId, 'Fallback (offline/file)');
-          resolve();
-        };
-
-        document.head.appendChild(scriptEl);
+      // Compute a focused local window around the active drawn segment
+      const recentPts = sampled.trailCoords.slice(-3);
+      let minLat = curLat, maxLat = curLat, minLng = curLng, maxLng = curLng;
+      recentPts.forEach(([lat, lng]) => {
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+        if (lng < minLng) minLng = lng;
+        if (lng > maxLng) maxLng = lng;
       });
 
-      loadedDatasetScripts.set(scriptUrl, loadPromise);
-      await loadPromise;
-      updateDatasetBadge(routeId);
-      return getSelectedRoute();
-    }
+      // Keep local framing tight enough to zoom in relative to the full route,
+      // while scaling gently for global expeditions like RTW (2016).
+      const isGlobal = route && route.id === 'around-the-world-2016';
+      const minSpan = isGlobal ? 14.0 : 1.4;
+      const latSpan = Math.max(minSpan, (maxLat - minLat) * 1.8);
+      const lngSpan = Math.max(minSpan, (maxLng - minLng) * 1.8);
+      const centerLat = (minLat + maxLat) / 2;
+      const centerLng = (minLng + maxLng) / 2;
 
-    /**
-     * Updates the dataset status pill in the top bar.
-     */
-    function updateDatasetBadge(routeId = getSelectedRoute().id) {
-      const badge = document.getElementById('dataset-status-badge');
-      if (!badge) return;
-      const statusText = datasetLoadStatus.get(routeId) || (DATASET_FILES[routeId] ? 'External JS' : 'Built-in');
-      badge.textContent = `Dataset: ${statusText}`;
-    }
-
-    /**
-     * Returns routes matching the active year filter.
-     */
-    function getFilteredRoutes() {
-      if (state.activeYear === 'all') return ROUTES;
-      return ROUTES.filter((r) => r.filterGroup === state.activeYear);
-    }
-
-    /**
-     * Returns the currently selected route (or first visible route if filter changed).
-     */
-    function getSelectedRoute() {
-      const visible = getFilteredRoutes();
-      return ROUTES.find((r) => r.id === state.selectedRouteId) || visible[0] || ROUTES[0];
-    }
-
-    /**
-     * Computes cumulative planar distances along a polyline coordinate array.
-     */
-    function buildCumulativeDistances(coords) {
-      const cum = [0];
-      let total = 0;
-      for (let i = 1; i < coords.length; i++) {
-        const dLat = coords[i][0] - coords[i - 1][0];
-        const dLng = coords[i][1] - coords[i - 1][1];
-        total += Math.hypot(dLat, dLng);
-        cum.push(total);
-      }
-      return { cum, total };
-    }
-
-    /**
-     * Interpolates exact [lat, lng] coordinate and heading angle at progressPct (0..100)
-     * along `coords`, plus returns all coordinates up to that point for on-the-fly drawing.
-     */
-    function sampleRouteAtProgress(coords, pct) {
-      if (!coords || coords.length === 0) {
-        return { latLng: [-33.8804, 151.1155], headingDeg: 0, trailCoords: [] };
-      }
-      if (coords.length === 1) {
-        return {
-          latLng: [coords[0][0], coords[0][1]],
-          headingDeg: 0,
-          trailCoords: [[coords[0][0], coords[0][1]]]
-        };
-      }
-
-      const clamped = Math.max(0, Math.min(100, pct));
-      const { cum, total } = buildCumulativeDistances(coords);
-
-      if (total === 0 || clamped <= 0) {
-        const p0 = [coords[0][0], coords[0][1]];
-        const p1 = [coords[1][0], coords[1][1]];
-        return { latLng: p0, headingDeg: computeHeadingDeg(p0, p1), trailCoords: [p0] };
-      }
-      if (clamped >= 100) {
-        const last = [coords[coords.length - 1][0], coords[coords.length - 1][1]];
-        const prev = [coords[coords.length - 2][0], coords[coords.length - 2][1]];
-        return {
-          latLng: last,
-          headingDeg: computeHeadingDeg(prev, last),
-          trailCoords: coords.map((c) => [c[0], c[1]])
-        };
-      }
-
-      const targetDist = (clamped / 100) * total;
-      let segIndex = 0;
-      for (let i = 1; i < cum.length; i++) {
-        if (cum[i] >= targetDist) {
-          segIndex = i - 1;
-          break;
-        }
-      }
-
-      const segStartDist = cum[segIndex];
-      const segEndDist = cum[segIndex + 1];
-      const segSpan = Math.max(1e-9, segEndDist - segStartDist);
-      const t = (targetDist - segStartDist) / segSpan;
-
-      const pA = [coords[segIndex][0], coords[segIndex][1]];
-      const pB = [coords[segIndex + 1][0], coords[segIndex + 1][1]];
-      const interpLat = pA[0] + (pB[0] - pA[0]) * t;
-      const interpLng = pA[1] + (pB[1] - pA[1]) * t;
-      const currentPt = [interpLat, interpLng];
-
-      const trailCoords = [
-        ...coords.slice(0, segIndex + 1).map((c) => [c[0], c[1]]),
-        currentPt
-      ];
-      const headingDeg = computeHeadingDeg(pA, pB);
-
-      return { latLng: currentPt, headingDeg, trailCoords };
-    }
-
-    /**
-     * Converts geographic delta [dLat, dLng] into screen-like bearing rotation in degrees.
-     */
-    function computeHeadingDeg(fromPt, toPt) {
-      const dLat = toPt[0] - fromPt[0];
-      const dLng = toPt[1] - fromPt[1];
-      const angleRad = Math.atan2(-dLat, dLng);
-      return (angleRad * 180) / Math.PI;
-    }
-
-    /**
-     * Builds an H.geo.LineString from an array of [lat, lng, label?] points.
-     * Guarantees at least 2 points when `minTwoPoints` is true to satisfy H.map.Polyline#setGeometry.
-     */
-    function createHereLineString(coords, minTwoPoints = false) {
-      const lineString = new H.geo.LineString();
-      if (!Array.isArray(coords) || coords.length === 0) {
-        return lineString;
-      }
-      coords.forEach((pt) => {
-        lineString.pushPoint({ lat: pt[0], lng: pt[1] });
-      });
-      if (minTwoPoints && coords.length === 1) {
-        const [lat, lng] = coords[0];
-        lineString.pushPoint({ lat: lat + 0.0001, lng: lng + 0.0001 });
-      }
-      return lineString;
-    }
-
-    /**
-     * Creates a pinned location DOM marker with label badge for every coordinate in the dataset.
-     */
-    function createLocationPinElement(label, index, isCurrent, isReached) {
-      const el = document.createElement('div');
-      el.style.cssText = `
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        transform: translate(-10px, -10px);
-        cursor: pointer;
-        user-select: none;
-      `;
-
-      const dotSize = isCurrent ? 16 : 12;
-      const dotBg = isReached ? '#E06D3B' : '#0F141C';
-      const dotBorder = isCurrent ? '#F5F2EB' : '#E06D3B';
-
-      const pillBg = isCurrent
-        ? 'rgba(224, 109, 59, 0.94)'
-        : isReached
-        ? 'rgba(15, 20, 28, 0.90)'
-        : 'rgba(15, 20, 28, 0.76)';
-
-      const pillColor = isCurrent ? '#F5F2EB' : '#E5E7EB';
-
-      el.innerHTML = `
-        <span style="
-          width:${dotSize}px;
-          height:${dotSize}px;
-          border-radius:9999px;
-          background:${dotBg};
-          border:2.5px solid ${dotBorder};
-          box-shadow:0 0 10px rgba(0,0,0,0.65);
-          flex-shrink:0;
-        "></span>
-        <span style="
-          font-family:'JetBrains Mono', monospace;
-          font-size:10.5px;
-          line-height:1.15;
-          padding:2px 6px;
-          border-radius:6px;
-          background:${pillBg};
-          color:${pillColor};
-          border:1px solid rgba(245,242,235,0.18);
-          white-space:nowrap;
-          box-shadow:0 4px 12px rgba(0,0,0,0.45);
-        ">${index + 1}. ${escapeHtml(label)}</span>
-      `;
-      return el;
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    /**
-     * Creates the rotating H.map.DomMarker element for the moving vehicle along the route.
-     */
-    function createVehicleDomElement() {
-      const wrapper = document.createElement('div');
-      wrapper.id = 'here-vehicle-dom';
-      wrapper.style.cssText = `
-        width: 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transform: rotate(0deg);
-        pointer-events: none;
-      `;
-      wrapper.innerHTML = `
-        <div style="position:absolute;width:30px;height:30px;border-radius:9999px;background:rgba(224,109,59,0.28);"></div>
-        <svg width="24" height="24" viewBox="0 0 24 24" style="position:relative;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.75));">
-          <polygon points="21,12 5,4 8.5,12 5,20" fill="#E06D3B" stroke="#F5F2EB" stroke-width="1.8" stroke-linejoin="round" />
-        </svg>
-      `;
-      return wrapper;
-    }
-
-    /**
-     * Tears down any existing HERE Map instance cleanly before re-initializing.
-     */
-    function destroyHereMap() {
-      if (hereMap) {
+      if (state.useHereEngine && hereMap) {
         try {
-          hereMap.dispose();
+          const localRect = new H.geo.Rect(
+            centerLat + latSpan * 0.5,
+            centerLng - lngSpan * 0.5,
+            centerLat - latSpan * 0.5,
+            centerLng + lngSpan * 0.5
+          );
+          hereMap.getViewModel().setLookAtData({ bounds: localRect }, false);
         } catch (err) {
-          console.warn('Error disposing HERE map:', err);
-        }
-      }
-      herePlatform = null;
-      hereMap = null;
-      hereBehavior = null;
-      hereUi = null;
-      hereDefaultLayers = null;
-      hereRouteLines.clear();
-      hereProgressLine = null;
-      hereVehicleDomMarker = null;
-      hereLocationPinMarkers = [];
-    }
-
-    /**
-     * Initializes HERE Maps API v3.2 and plots all routes, pinned dataset locations,
-     * and the live on-the-fly drawn route polyline.
-     */
-    function initHereMapEngine(apiKey) {
-      let step = 'check-sdk';
-      if (!apiKey || typeof H === 'undefined' || !H.service || !H.Map) {
-        activateDemoCanvas();
-        return false;
-      }
-
-      try {
-        destroyHereMap();
-        state.useHereEngine = true;
-
-        step = 'toggle-containers';
-        const mapEl = document.getElementById('map-canvas');
-        const demoEl = document.getElementById('demo-canvas');
-        mapEl.style.display = 'block';
-        demoEl.style.display = 'none';
-
-        step = 'create-platform';
-        herePlatform = new H.service.Platform({ apikey: apiKey });
-
-        step = 'create-default-layers';
-        hereDefaultLayers = herePlatform.createDefaultLayers();
-
-        step = 'resolve-base-layer';
-        const initialBaseLayer = getHereBaseLayer(state.mapLayer);
-        if (!initialBaseLayer) {
-          throw new Error(`Base layer "${state.mapLayer}" was undefined in createDefaultLayers().`);
-        }
-
-        step = 'construct-map';
-        hereMap = new H.Map(mapEl, initialBaseLayer, {
-          center: { lat: -36.2, lng: 147.2 },
-          zoom: 5.5,
-          pixelRatio: window.devicePixelRatio || 1
-        });
-
-        step = 'init-behavior-and-ui';
-        if (H.mapevents && H.mapevents.Behavior && H.mapevents.MapEvents) {
-          hereBehavior = new H.mapevents.Behavior(new H.mapevents.MapEvents(hereMap));
-        }
-        if (H.ui && H.ui.UI) {
-          hereUi = H.ui.UI.createDefault(hereMap, hereDefaultLayers);
-        }
-
-        step = 'plot-routes';
-        rebuildHereRoutePolylines();
-
-        step = 'init-motion-objects';
-        const selectedRoute = getSelectedRoute();
-        const initialTrail = selectedRoute.coords.slice(0, 2);
-        hereProgressLine = new H.map.Polyline(createHereLineString(initialTrail, true), {
-          style: {
-            strokeColor: '#E06D3B',
-            lineWidth: 6
-          }
-        });
-        hereMap.addObject(hereProgressLine);
-
-        const startPt = selectedRoute.coords[0] || [-33.8804, 151.1155];
-        hereVehicleDomMarker = new H.map.DomMarker(
-          { lat: startPt[0], lng: startPt[1] },
-          { element: createVehicleDomElement() }
-        );
-        hereMap.addObject(hereVehicleDomMarker);
-
-        hereMap.addEventListener('maperror', (ev) => {
-          console.warn('HERE map error event:', ev);
-        });
-
-        updateEngineBadge();
-        updateHereRouteStyles();
-        updateMotionOnActiveEngine();
-        focusMapOnRoute(selectedRoute);
-        return true;
-      } catch (err) {
-        console.warn(`HERE Maps init fallback at [${step}]:`, err);
-        activateDemoCanvas();
-        return false;
-      }
-    }
-
-    /**
-     * Rebuilds all background route polylines on HERE Map when route datasets update.
-     */
-    function rebuildHereRoutePolylines() {
-      if (!state.useHereEngine || !hereMap) return;
-
-      hereRouteLines.forEach((line) => {
-        try {
-          hereMap.removeObject(line);
-        } catch (e) {
-          // ignore
-        }
-      });
-      hereRouteLines.clear();
-
-      ROUTES.forEach((route) => {
-        if (!Array.isArray(route.coords) || route.coords.length < 2) return;
-        const styleOptions = {
-          strokeColor: 'rgba(52, 168, 134, 0.65)',
-          lineWidth: 3.2
-        };
-        if (route.filterGroup === '2016-2019') {
-          styleOptions.lineDash = [6, 6];
-        }
-        const polyline = new H.map.Polyline(createHereLineString(route.coords), {
-          style: styleOptions
-        });
-        polyline.setData({ routeId: route.id });
-        polyline.addEventListener('tap', () => {
-          selectRoute(route.id, true);
-        });
-        hereMap.addObject(polyline);
-        hereRouteLines.set(route.id, polyline);
-      });
-    }
-
-    /**
-     * Resolves the requested map layer ('normal' | 'terrain' | 'satellite') from HERE v3.2 defaultLayers.
-     */
-    function getHereBaseLayer(layerKey) {
-      if (!hereDefaultLayers) return null;
-      const v = hereDefaultLayers.vector || {};
-      const r = hereDefaultLayers.raster || {};
-
-      if (layerKey === 'satellite') {
-        return (
-          (r.satellite && r.satellite.map) ||
-          (v.satellite && v.satellite.map) ||
-          (r.terrain && r.terrain.map) ||
-          (v.normal && v.normal.map)
-        );
-      }
-      if (layerKey === 'terrain') {
-        return (
-          (r.terrain && r.terrain.map) ||
-          (v.terrain && v.terrain.map) ||
-          (v.normal && v.normal.map) ||
-          (r.normal && r.normal.map)
-        );
-      }
-      return (
-        (v.normal && v.normal.map) ||
-        (r.normal && r.normal.map) ||
-        (r.terrain && r.terrain.map) ||
-        (r.satellite && r.satellite.map)
-      );
-    }
-
-    /**
-     * Switches the active base map layer across HERE Maps v3.2 or Demo Canvas.
-     */
-    function setMapLayer(layerKey) {
-      state.mapLayer = layerKey;
-      renderLayerSwitcher();
-
-      if (state.useHereEngine && hereMap && hereDefaultLayers) {
-        const nextLayer = getHereBaseLayer(layerKey);
-        if (nextLayer) {
-          hereMap.setBaseLayer(nextLayer);
+          hereMap.setCenter({ lat: curLat, lng: curLng }, false);
         }
       } else {
+        demoViewport.centerLat = centerLat;
+        demoViewport.centerLng = centerLng;
+        const span = Math.max(latSpan, lngSpan, 0.8);
+        const targetZoom = isGlobal
+          ? Math.max(1.6, Math.min(4.2, 22 / span))
+          : Math.max(3.2, Math.min(8.5, 11.5 / span));
+        demoViewport.zoom += (targetZoom - demoViewport.zoom) * 0.25;
         drawDemoCanvas();
       }
     }
 
     /**
-     * Updates HERE polyline styles for active year filter and selected route.
-     */
-    function updateHereRouteStyles() {
-      if (!state.useHereEngine || !hereMap) return;
-      const visibleIds = new Set(getFilteredRoutes().map((r) => r.id));
-      const selected = getSelectedRoute();
-
-      ROUTES.forEach((route) => {
-        const polyline = hereRouteLines.get(route.id);
-        if (!polyline) return;
-
-        const isVisible = visibleIds.has(route.id);
-        const isSelected = selected && route.id === selected.id;
-
-        if (isSelected && isVisible) {
-          polyline.setStyle({
-            strokeColor: 'rgba(224, 109, 59, 0.35)',
-            lineWidth: 4
-          });
-        } else if (isVisible) {
-          const opt = {
-            strokeColor: 'rgba(52, 168, 134, 0.65)',
-            lineWidth: 3
-          };
-          if (route.filterGroup === '2016-2019') {
-            opt.lineDash = [6, 6];
-          }
-          polyline.setStyle(opt);
-        } else {
-          polyline.setStyle({
-            strokeColor: 'rgba(148, 163, 184, 0.14)',
-            lineWidth: 2
-          });
-        }
-      });
-    }
-
-    /**
-     * Draws the route on the fly, moves the vehicle marker, and pins every location
-     * in the active route's dataset on HERE Map.
+     * Draws the route on the fly, moves the vehicle marker, pins every location
+     * in the active route's dataset on HERE Map, and auto-zooms while drawing.
      */
     function updateHereMotion() {
       if (!state.useHereEngine || !hereMap) return;
@@ -1182,6 +709,10 @@
         if (domEl) {
           domEl.style.transform = `rotate(${sampled.headingDeg}deg)`;
         }
+      }
+
+      if (state.isPlaying && state.progressPct > 0 && state.progressPct < 100) {
+        zoomInAlongActiveLine(sampled);
       }
 
       // Remove previous pinned location markers
@@ -1457,6 +988,10 @@
       ctx.strokeStyle = '#F5F2EB';
       ctx.stroke();
       ctx.restore();
+
+      if (state.isPlaying && state.progressPct > 0 && state.progressPct < 100) {
+        zoomInAlongActiveLine(sampled);
+      }
     }
 
     /**
@@ -1512,7 +1047,7 @@
     }
 
     /**
-     * Stops active route animation loop.
+     * Stops active route animation loop and zooms back out to show the full route.
      */
     function stopAnimation() {
       state.isPlaying = false;
@@ -1520,6 +1055,9 @@
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
+      }
+      if (state.autoZoom) {
+        zoomOutToFullRoute(getSelectedRoute());
       }
       renderTripOverlay();
     }
