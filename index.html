@@ -1,53 +1,1969 @@
 <!DOCTYPE html>
-<html lang="en" prefix="og: https://ogp.me/ns#">
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
-<meta name="description" content="Follow the Latitude 900 project! Join Fred and Stacey on their epic 900-day expedition across five continents. "/>
-<meta name="thumbnail" content="https://latitude900.com/image/latitude900.jpg"/>
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://latitude900.com/image/latitude900.jpg">
-<meta name="twitter:title" content="Latitude 900" />
-<meta name="twitter:description" content="Follow the Latitude 900 project! Join Fred and Stacey on their epic 900-day expedition across five continents. " />
-<meta property="og:image" content="https://latitude900.com/image/latitude900.jpg"/>
-<meta property="og:title" content="Latitude 900" />
-<meta property="og:description" content="Follow the Latitude 900 project! Join Fred and Stacey on their epic 900-day expedition across five continents. " />
-<meta property="og:type" content="website" />
-<meta property="og:url" content="https://latitude900.com/" />
-<title>Latitude 900</title>
-<link rel="icon" href="/image/latitude900icon.png">
-<link rel="stylesheet" type="text/css" href="https://js.api.here.com/v3/3.1/mapsjs-ui.css" />
-<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-<link rel="stylesheet" type="text/css" href="/css/ui.css" />
-<script type="text/javascript" src="https://js.api.here.com/v3/3.1/mapsjs-core.js"></script>
-<script type="text/javascript" src="https://js.api.here.com/v3/3.1/mapsjs-service.js"></script>
-<script type="text/javascript" src="https://js.api.here.com/v3/3.1/mapsjs-ui.js"></script>
-<script type="text/javascript" src="https://js.api.here.com/v3/3.1/mapsjs-mapevents.js"></script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-2PX33D51ND"></script>
-<script type="text/javascript" src="/js/credentials.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Latitude 900 | The 900-Day Expedition</title>
+
+  <!-- Google Fonts: Fraunces, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS v3 Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- HERE Maps API for JavaScript v3.2 -->
+  <link rel="stylesheet" type="text/css" href="https://js.api.here.com/v3/3.2/mapsjs-ui.css" />
+  <script src="https://js.api.here.com/v3/3.2/mapsjs-core.js"></script>
+  <script src="https://js.api.here.com/v3/3.2/mapsjs-service.js"></script>
+  <script src="https://js.api.here.com/v3/3.2/mapsjs-mapevents.js"></script>
+  <script src="https://js.api.here.com/v3/3.2/mapsjs-ui.js"></script>
+
+  <!-- Custom Theme & Typography Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0F172A',
+            bone: '#F8FAFC',
+            fog: '#94A3B8',
+            ember: '#EA580C',
+            pine: '#10B981'
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Glassmorphism & Map Marker Styling -->
+  <style>
+    html,
+    body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #0F172A;
+      color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(248, 250, 252, 0.14);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .glass-subtle {
+      background: rgba(15, 23, 42, 0.66);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(248, 250, 252, 0.12);
+    }
+
+    /* Hide scrollbar for compact horizontal route strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom range scrubber styling */
+    input[type='range'].route-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range'].route-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #EA580C;
+      border: 2px solid #F8FAFC;
+      box-shadow: 0 0 12px rgba(234, 88, 12, 0.75);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range'].route-scrubber::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type='range'].route-scrubber::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #EA580C;
+      border: 2px solid #F8FAFC;
+      box-shadow: 0 0 12px rgba(234, 88, 12, 0.75);
+      cursor: pointer;
+    }
+
+    /* HERE Maps DOM Markers for Moving Traveler & Waypoint Pins */
+    .here-traveler-marker {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .here-traveler-core {
+      position: absolute;
+      inset: 4px;
+      border-radius: 999px;
+      background: #EA580C;
+      border: 2.5px solid #F8FAFC;
+      box-shadow: 0 0 14px rgba(234, 88, 12, 0.95);
+    }
+
+    .here-traveler-pulse {
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 2px solid rgba(234, 88, 12, 0.7);
+      animation: herePulse 1.8s infinite ease-out;
+    }
+
+    @keyframes herePulse {
+      0% {
+        transform: scale(0.75);
+        opacity: 0.95;
+      }
+      100% {
+        transform: scale(1.85);
+        opacity: 0;
+      }
+    }
+
+    .here-pin-marker {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transform: translate(-50%, -100%);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .here-pin-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: #0F172A;
+      border: 2px solid #F8FAFC;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .here-pin-label {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(248, 250, 252, 0.18);
+      color: #F8FAFC;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      line-height: 1.25;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .here-pin-marker.active .here-pin-dot {
+      width: 14px;
+      height: 14px;
+      background: #EA580C;
+      border-color: #F8FAFC;
+      box-shadow: 0 0 12px rgba(234, 88, 12, 0.9);
+    }
+
+    .here-pin-marker.active .here-pin-label {
+      background: rgba(234, 88, 12, 0.92);
+      border-color: rgba(248, 250, 252, 0.55);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .here-pin-marker.visited .here-pin-dot {
+      background: #10B981;
+      border-color: #F8FAFC;
+    }
+
+    /* Customize HERE UI controls to sit cleanly without colliding with top HUD */
+    .H_ui .H_l_right.H_l_bottom {
+      bottom: 18px;
+      right: 14px;
+    }
+  </style>
 </head>
-<body>
-<div class="top-nav">
-<div id="trip-title"><a href="https://youtu.be/GH50O8rWrG4" target="_blank" class="active"><div id="trip-title-text">Latitude 900</div></a></div>
-<div id="nav-links">
-<div id="meta-info">
-Follow the Latitude 900 project! Join <div class="name"><a href="https://www.fredmeng.com/" target="_blank">Fred</a></div> and 
-<div class="name"><a href="https://www.linkedin.com/in/stacyt168" target="_blank">Stacey</a></div> on their epic 900 day expedition across five continents. Watch the detailed route and the full adventure on <div class="name"><a href="https://youtu.be/GH50O8rWrG4" target="_blank">YouTube</a></div>.
-</div>
-</div>
-<a href="javascript:void(0);" class="icon" onclick="navMenu()">
-<i class="fa fa-bars"></i>
-</a>
-</div>
-<div id="map"></div>
-<button id="start-btn">
-<svg width="30" height="30" viewBox="0 0 24 24" fill="white">
-<path d="M8 5v14l11-7z"/>
-</svg>
-</button>
-<audio id="bg-music" autoplay loop><source src="music/forever.mp3" type="audio/mpeg"></audio>
-<script type="text/javascript" src="/data/2016_RTW.js"></script>
-<script type="text/javascript" src="/js/straight_line.js"></script>
-<script type="text/javascript" src="/js/ui.js"></script>
-<script type="text/javascript" src="/js/analytics.js"></script>
-</body></html>
+<body class="font-sans antialiased selection:bg-ember selection:text-white">
+  <!-- Full-Viewport Interactive Map Container -->
+  <div id="map-viewport" class="relative w-full h-full overflow-hidden bg-obsidian">
+    <!-- HERE Maps v3.2 Mount Target -->
+    <div id="here-map" class="w-full h-full"></div>
+
+    <!-- Fallback Interactive Canvas (used if HERE API key is invalid/placeholder or offline) -->
+    <canvas
+      id="demo-map-canvas"
+      class="hidden w-full h-full cursor-grab active:cursor-grabbing"
+      aria-label="Interactive travel route canvas fallback"
+    ></canvas>
+
+    <!-- Subtle Vignette Overlay for HUD Readability -->
+    <div
+      class="pointer-events-none fixed inset-0 z-10"
+      style="background: radial-gradient(circle at center, transparent 58%, rgba(15, 23, 42, 0.45) 100%);"
+    ></div>
+
+    <!-- Top Floating Controls: Mobile Toggle + Year & Map Layer Bar + Itinerary Selector -->
+    <header class="fixed top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex flex-col items-end gap-2 pointer-events-none">
+      <!-- Mobile Toggle Button for Year & Layer Controls -->
+      <div class="sm:hidden pointer-events-auto">
+        <button
+          type="button"
+          id="mobile-filter-toggle-btn"
+          onclick="toggleMobileControls()"
+          class="glass-panel px-3 py-1.5 rounded-xl font-mono text-[11px] text-bone flex items-center gap-1.5 shadow-lg cursor-pointer"
+        >
+          <span>Filters &amp; Map</span>
+          <span id="mobile-filter-chevron" class="text-fog">▾</span>
+        </button>
+      </div>
+
+      <!-- Year & Map Layer Bar -->
+      <div
+        id="top-controls-drawer"
+        class="hidden sm:flex pointer-events-auto flex-wrap items-center justify-end gap-1.5 sm:gap-2 glass-panel px-2.5 py-2 sm:px-3.5 rounded-2xl max-w-full"
+      >
+        <!-- Year Filter Pills -->
+        <div id="year-filter-group" class="flex items-center gap-1 overflow-x-auto no-scrollbar" role="group" aria-label="Filter routes by year"></div>
+
+        <div class="h-4 w-px bg-white/15 mx-0.5 hidden sm:block"></div>
+
+        <!-- Map Layer Switcher -->
+        <div id="layer-switcher-group" class="flex items-center gap-1" role="group" aria-label="Switch map style"></div>
+      </div>
+
+      <!-- Horizontal Itinerary Selector Pill Bar (under the year selector) -->
+      <div
+        id="route-selector-strip"
+        class="pointer-events-auto glass-subtle px-2 py-1.5 rounded-2xl flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar"
+      ></div>
+    </header>
+
+    <!-- Bottom Floating Stack: Trip Playback & Waypoint Card -->
+    <section
+      aria-label="Trip playback and waypoint controls"
+      class="fixed bottom-2.5 left-2.5 right-2.5 sm:bottom-4 sm:left-4 sm:right-4 z-20 flex flex-col items-center gap-2 pointer-events-none"
+    >
+      <!-- Trip Playback & Waypoint Card -->
+      <div
+        id="trip-info-card"
+        class="pointer-events-auto glass-panel w-full max-w-2xl rounded-2xl sm:rounded-3xl p-3 sm:p-4 transition-all duration-300"
+      ></div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * Hardcoded HERE Maps API key.
+     * Note: If a placeholder or invalid key is used, the app automatically falls back
+     * to the interactive Demo Canvas so route drawing, pins, scrubbing, and audio still work.
+     */
+    const HERE_API_KEY = 'xmUrRISAzXV0EeVzZx-8ONYQyv9ZO7vMLI7Iqs7Wdrc';
+
+    /**
+     * External dataset files located under ./dataset/.
+     * Each dataset script registers { id, year, filterGroup, shortLabel, corridor, url, meta, coords }
+     * onto window.DM_TRAVEL_DATASETS.
+     */
+    const DATASET_FILES = {
+      'sydney-to-melbourne-2026': './dataset/2026_sydney_to_melbourne.js',
+      'tasmania-2025': './dataset/2025_tasmania.js',
+      'sydney-to-armidale-2025': './dataset/2025_sydney_to_armidale.js',
+      'sydney-to-lightning-ridge-2024': './dataset/2024_sydney_to_lightning_ridge.js',
+      'sydney-to-nsw-south-coast-2023': './dataset/2023_sydney_to_broken_hill.js	',
+      'sydney-to-broken-hill-2023': './dataset/2023_sydney_to_broken_hill.js',
+      'around-the-world-2016': './dataset/2016_around_the_world.js',
+      'cycling-around-taiwan-2007': './dataset/2007_cycling_around_taiwan.js'
+    };
+
+    /**
+     * Built-in fallback metadata and coordinates per route so the app remains
+     * immediately runnable even if an external ./dataset/*.js file fails to load.
+     */
+    const FALLBACK_DATASETS = {
+      'sydney-to-melbourne-2026': {
+        id: 'sydney-to-melbourne-2026',
+        year: '2026',
+        filterGroup: '2026',
+        shortLabel: 'Sydney ↔ Melbourne',
+        corridor: 'Coastal & Inland Loop · NSW & VIC',
+        url: 'https://latitude900.com/dm/',
+        meta: {
+          title: 'Road Trip: Sydney to Melbourne (2026)',
+          description: "A scenic coastal and inland drive through Australia's New South Wales and Victoria."
+        },
+        coords: [
+          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
+          [-37.0628, 149.9044, 'Eden 伊登'],
+          [-37.8767, 147.9800, 'Lakes Entrance 萊克斯恩特倫斯'],
+          [-38.6947, 146.4528, 'Port Welshpool 威爾士浦港'],
+          [-37.8136, 144.9631, 'Melbourne 墨爾本'],
+          [-38.14667, 144.36869, 'Geelong 吉朗'],
+          [-38.66212, 143.10466, '12 Apostles 十二門徒岩'],
+          [-38.3828, 142.4844, 'Warrnambool 沃納姆堡'],
+          [-37.5622, 143.8503, 'Ballarat 巴拉瑞特'],
+          [-36.7570, 144.2794, 'Bendigo 本迪戈'],
+          [-36.1306, 144.7508, 'Echuca 伊丘卡'],
+          [-35.1089, 147.3598, 'Wagga Wagga 沃加沃加'],
+          [-33.8804, 151.1155, 'Croydon 克羅伊登']
+        ]
+      },
+      'tasmania-2025': {
+        id: 'tasmania-2025',
+        year: '2025',
+        filterGroup: '2025',
+        shortLabel: 'Tasmania Loop',
+        corridor: 'Island Circuit · Tasmania',
+        url: 'https://latitude900.com/dm/',
+        meta: {
+          title: 'Road Trip: Tasmania (2025)',
+          description: 'Embark on the ultimate Tasmanian road trip.'
+        },
+        coords: [
+          [-41.4333, 147.1167, 'Launceston 朗塞斯頓'],
+          [-41.3833, 146.3333, 'Sheffield 謝菲爾德'],
+          [-41.1167, 146.0667, 'Penguin 企鵝鎮'],
+          [-40.9833, 145.7167, 'Wynyard 溫亞德'],
+          [-40.7667, 145.3000, 'Stanley 史丹利'],
+          [-40.8500, 145.1167, 'Smithton 史密斯頓'],
+          [-40.9333, 144.6833, 'Marrawah 瑪拉瓦'],
+          [-41.0500, 144.6667, 'Arthur River 亞瑟河'],
+          [-41.6833, 145.9167, 'Cradle Mountain 搖籃山'],
+          [-42.0833, 145.5500, 'Queenstown 皇后鎮'],
+          [-42.1333, 146.2167, 'Derwent Bridge 德文特橋'],
+          [-42.7833, 147.0667, 'New Norfolk 新諾福克'],
+          [-42.8821, 147.3272, 'Hobart 荷巴特'],
+          [-42.7333, 147.4333, 'Richmond 里奇蒙'],
+          [-42.1167, 148.2833, 'Coles Bay 寇斯灣'],
+          [-41.3333, 148.2500, 'St Helens 聖海倫斯'],
+          [-41.2500, 148.2833, 'Binalong Bay 賓納隆灣'],
+          [-41.2917, 147.9167, 'Pub in the Paddock 圍場酒吧'],
+          [-41.2167, 147.8000, 'Derby 德比'],
+          [-41.5950, 147.1220, 'Longford 朗福德'],
+          [-41.9280, 147.4940, 'Campbell Town 坎貝爾鎮'],
+          [-42.0300, 147.4930, 'Ross 羅斯'],
+          [-41.4333, 147.1167, 'Launceston 朗塞斯頓']
+        ]
+      },
+      'sydney-to-armidale-2025': {
+        id: 'sydney-to-armidale-2025',
+        year: '2025',
+        filterGroup: '2025',
+        shortLabel: 'Sydney ↔ Armidale',
+        corridor: 'New England Tablelands Loop · NSW',
+        url: 'https://latitude900.com/dm/',
+        meta: {
+          title: 'Road Trip: Sydney to Armidale (2025)',
+          description: "A drive through Australia's highest city - Armidale."
+        },
+        coords: [
+          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
+          [-32.6333, 151.6167, 'Paterson 帕特森'],
+          [-32.5333, 151.5167, 'Vacy 瓦西'],
+          [-32.4833, 151.7167, 'Wirragulla 威拉古拉'],
+          [-32.40247, 151.75193, 'Dungog 丹戈格'],
+          [-32.4333, 151.5167, 'East Gresford 東格雷斯福德'],
+          [-31.0833, 150.9167, 'Tamworth 塔姆沃思'],
+          [-30.5167, 151.6667, 'Armidale 阿米代爾'],
+          [-30.6500, 151.5000, 'Uralla 尤拉拉'],
+          [-30.9833, 151.6000, 'Walcha 沃爾恰'],
+          [-32.3833, 150.6833, 'Denman 丹曼'],
+          [-32.9333, 151.1500, 'Wollombi 沃隆比'],
+          [-33.8804, 151.1155, 'Croydon 克羅伊登']
+        ]
+      },
+      'sydney-to-lightning-ridge-2024': {
+        id: 'sydney-to-lightning-ridge-2024',
+        year: '2024',
+        filterGroup: '2024',
+        shortLabel: 'Sydney ↔ Lightning Ridge',
+        corridor: 'Black Opal Plains Loop · NSW',
+        url: 'https://latitude900.com/dm/',
+        meta: {
+          title: 'Road Trip: Sydney to Lightning Ridge (2024)',
+          description: 'Lightning Ridge: Discover the Black Opal Capital of Australia'
+        },
+        coords: [
+          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
+          [-32.5628, 151.1739, 'Singleton 辛格爾頓'],
+          [-30.9833, 150.2500, 'Gunnedah 根尼達'],
+          [-30.3333, 149.7833, 'Narrabri 納拉布賴'],
+          [-30.3321, 149.5734, 'Australia Telescope Compact Array 澳洲望遠鏡陣列'],
+          [-29.4261, 147.9786, 'Lightning Ridge 閃電嶺'],
+          [-30.94718, 148.27155, 'Coonamble 庫納姆布林'],
+          [-32.5900, 149.5800, 'Mudgee 馬奇'],
+          [-32.8500, 149.9667, 'Rylstone 萊爾斯通'],
+          [-33.8804, 151.1155, 'Croydon 克羅伊登']
+        ]
+      },
+      'sydney-to-nsw-south-coast-2023': {
+        id: 'sydney-to-nsw-south-coast-2023',
+        year: '2023',
+        filterGroup: '2023',
+        shortLabel: 'Sydney ↔ South Coast',
+        corridor: 'South Coast Loop · NSW',
+        url: 'https://latitude900.com/dm/',
+        meta: {
+          title: "Road Trip: Sydney to  NSW's South Coast (2023)",
+          description: "A drive through NSW's South Coast."
+        },
+        coords: [
+          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
+          [-34.7744, 150.6972, 'Berry 貝里'],
+          [-34.8722, 150.6033, 'Nowra 諾拉'],
+          [-35.7081, 150.1744, 'Batemans Bay 貝特曼斯灣'],
+          [-36.0911, 150.0594, 'Bodalla 博達拉'],
+          [-36.2167, 150.1333, 'Narooma 納魯馬'],
+          [-36.3294, 150.0786, 'Central Tilba 中央蒂爾巴'],
+          [-36.6711, 149.8417, 'Bega 貝加'],
+          [-36.7333, 149.9833, 'Tothra 塔斯拉'],
+          [-36.3667, 150.0667, 'Wallaga Lake 瓦拉加湖'],
+          [-35.9108, 150.0825, 'Moruya 莫魯亞'],
+          [-35.3833, 150.4500, 'Burrill Lake 伯里爾湖'],
+          [-35.3561, 150.4731, 'Ulladulla 烏拉杜拉'],
+          [-35.3214, 150.4361, 'Milton 米爾頓'],
+          [-33.8804, 151.1155, 'Croydon 克羅伊登']
+        ]
+      },
+      'sydney-to-broken-hill-2023': {
+        id: 'sydney-to-broken-hill-2023',
+        year: '2023',
+        filterGroup: '2023',
+        shortLabel: 'Sydney ↔ Broken Hill',
+        corridor: 'Far West Outback Loop · NSW',
+        url: 'https://latitude900.com/dm/',
+        meta: {
+          title: 'Road Trip: Sydney to Broken Hill (2023)',
+          description: "A drive through NSW's outback."
+        },
+        coords: [
+          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
+          [-34.5075, 150.3329, 'Berrima 貝里馬'],
+          [-35.0658, 148.1078, 'Gundagai 岡德蓋'],
+          [-34.8160, 147.1960, 'Coolamon 庫拉蒙'],
+          [-34.2900, 146.0400, 'Griffith 格里菲斯'],
+          [-33.4852, 145.5328, 'Hillston 希爾斯頓'],
+          [-32.9000, 144.3000, 'Ivanhoe 艾凡赫'],
+          [-31.9500, 141.4333, 'Broken Hill 布羅肯希爾'],
+          [-31.78925, 141.16366, 'Silverton 錫爾弗敦'],
+          [-31.5569, 143.3792, 'Wilcannia 威爾坎尼亞'],
+          [-31.4997, 145.8319, 'Cobar 科巴'],
+          [-31.5625, 147.1924, 'Nyngan 尼根'],
+          [-32.5667, 148.2333, 'Tomingley 托明格里'],
+          [-33.2833, 149.1000, 'Orange 奧蘭治'],
+          [-33.8804, 151.1155, 'Croydon 克羅伊登']
+        ]
+      },
+      'around-the-world-2016': {
+        id: 'around-the-world-2016',
+        year: '2016',
+        filterGroup: '2016',
+        shortLabel: 'World (2016)',
+        corridor: 'Global Expedition · Multi-Continent',
+        url: 'https://latitude900.com/',
+        meta: {
+          title: 'Around the World Expedition (2016)',
+          description: 'Multi-continent overland and global expedition across Asia, Central Asia, the Caucasus, Middle East, Africa, South & Central America, Europe, and the Arctic.'
+        },
+        coords: [
+          [-33.8674869, 151.2069902, 'Sydney 雪梨'],
+          [1.352083, 103.819836, 'Singapore 新加坡'],
+          [25.0329636, 121.5654268, 'Taipei 台北'],
+          [43.2220146, 76.8512485, 'Almaty 阿拉木圖'],
+          [41.7151377, 44.827096, 'Tbilisi 第比利斯'],
+          [25.2048493, 55.2707828, 'Dubai 杜拜'],
+          [-1.2920659, 36.8219462, 'Nairobi 奈洛比'],
+          [-33.9248685, 18.4240553, 'Cape Town 開普敦'],
+          [-34.6036844, -58.3815591, 'Buenos Aires 布宜諾斯艾利斯'],
+          [-13.1631412, -72.5449629, 'Machu Picchu 馬丘比丘'],
+          [19.4326077, -99.133208, 'Mexico City 墨西哥城'],
+          [52.2296756, 21.0122287, 'Warsaw 華沙'],
+          [51.5073509, -0.127758299999982, 'London 倫敦']
+        ]
+      },
+      'cycling-around-taiwan-2007': {
+        id: 'cycling-around-taiwan-2007',
+        year: '2007',
+        filterGroup: '2007',
+        shortLabel: 'Taiwan (2007)',
+        corridor: 'Island Cycling Expedition · Taiwan',
+        url: 'https://latitude900.com/dm/',
+        meta: {
+          title: 'Cycling around Taiwan (2007)',
+          description: "Revisit Fred's legendary 1,000 kilometre bicycle expedition. The entire journey took him 12 days."
+        },
+        coords: [
+          [25.05328, 121.52216, 'Taipei 台北'],
+          [24.93642, 121.71194, 'Pinglin 坪林'],
+          [24.59289, 121.85239, 'Suao 蘇澳'],
+          [24.30123, 121.75103, 'He Ping 和平'],
+          [23.99418, 121.60244, 'Hualien 花蓮'],
+          [23.10586, 121.36055, 'Chenggong 成功'],
+          [22.69233, 121.01802, 'Zhiben 知本'],
+          [22.18151, 120.69035, 'Feng Gang 楓港'],
+          [22.63109, 120.35769, 'Fongshan 高雄鳳山'],
+          [23.29969, 120.30089, 'Sinying 台南新營'],
+          [24.07598, 120.56285, 'Changhua 彰化'],
+          [24.78477, 120.95603, 'Hsinchu 新竹'],
+          [25.0531485, 121.5229978, 'Taipei 台北']
+        ]
+      }
+    };
+
+    const YEAR_FILTERS = ['2026', '2025', '2024', '2023', '2016', '2007'];
+
+    const MAP_LAYERS = [
+      { id: 'normal', label: 'Map' },
+      { id: 'terrain', label: 'Terrain' },
+      { id: 'satellite', label: 'Satellite' }
+    ];
+
+    const SPEED_OPTIONS = [0.5, 1, 2, 4];
+
+    // Core UI & playback state
+    const state = {
+      selectedYear: '2026',
+      selectedLayer: 'normal',
+      selectedRouteId: 'sydney-to-melbourne-2026',
+      isPlaying: false,
+      progressPct: 0,
+      speedMultiplier: 1,
+      activeStopIndex: 0,
+      autoZoom: true,
+      mobileControlsOpen: false,
+      mobileCardExpanded: false,
+      engineMode: 'here', // 'here' | 'demo'
+      loadedDatasets: {}
+    };
+
+    // HERE Maps v3.2 objects (declared on var so they are safely accessible across scopes)
+    var herePlatform = null;
+    var hereDefaultLayers = null;
+    var hereMap = null;
+    var hereBehavior = null;
+    var hereUi = null;
+    var hereRouteLines = [];
+    var hereProgressLine = null;
+    var hereLocationPinMarkers = [];
+    var hereVehicleDomMarker = null;
+    var isProgrammaticCameraMove = false;
+    var lastAutoZoomBucket = null;
+
+    // Demo Canvas fallback state
+    const demoState = {
+      panX: 0,
+      panY: 0,
+      zoom: 1,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      lastPanX: 0,
+      lastPanY: 0
+    };
+
+    // Animation loop state
+    let rafId = null;
+    let lastFrameTime = null;
+    const BASE_PCT_PER_SECOND = 11.5;
+
+    // Web Audio ambient travel synth state
+    let audioCtx = null;
+    let musicGain = null;
+    let musicIntervalId = null;
+    let isMusicPlaying = false;
+    let noteStep = 0;
+    const ROUTE_SCALE_NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+
+    /**
+     * Escapes HTML special characters for safe template insertion.
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Toggles the mobile top drawer containing Year and Map Layer pills.
+     */
+    function toggleMobileControls() {
+      state.mobileControlsOpen = !state.mobileControlsOpen;
+      const drawer = document.getElementById('top-controls-drawer');
+      const chevron = document.getElementById('mobile-filter-chevron');
+      if (drawer) {
+        drawer.classList.toggle('hidden', !state.mobileControlsOpen);
+        drawer.classList.toggle('flex', state.mobileControlsOpen);
+      }
+      if (chevron) {
+        chevron.textContent = state.mobileControlsOpen ? '▴' : '▾';
+      }
+    }
+
+    /**
+     * Toggles expanded stop chips on small mobile screens.
+     */
+    function toggleMobileCardDetails() {
+      state.mobileCardExpanded = !state.mobileCardExpanded;
+      renderTripOverlay();
+    }
+
+    /**
+     * Toggles Auto Zoom in/out while drawing route lines.
+     */
+    function toggleAutoZoom() {
+      state.autoZoom = !state.autoZoom;
+      lastAutoZoomBucket = null;
+      if (state.autoZoom) {
+        applyAutoZoomForCurrentProgress(true);
+      } else {
+        fitMapToActiveRoute(true);
+      }
+      renderTripOverlay();
+    }
+
+    /**
+     * Initializes Web Audio API ambient travel notes.
+     */
+    function initAmbientMusicEngine() {
+      if (audioCtx) return;
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      audioCtx = new AudioContextCtor();
+      musicGain = audioCtx.createGain();
+      musicGain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+      musicGain.connect(audioCtx.destination);
+    }
+
+    function playAmbientStepNote() {
+      if (!audioCtx || !musicGain || !isMusicPlaying) return;
+      try {
+        const now = audioCtx.currentTime;
+        const freq = ROUTE_SCALE_NOTES[noteStep % ROUTE_SCALE_NOTES.length];
+        noteStep += 1;
+
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.exponentialRampToValueAtTime(0.075, now + 0.08);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+
+        osc.connect(env);
+        env.connect(musicGain);
+        osc.start(now);
+        osc.stop(now + 1.1);
+      } catch (err) {
+        // Ignore audio scheduling errors before user interaction
+      }
+    }
+
+    function startMusicPlayback() {
+      try {
+        initAmbientMusicEngine();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        isMusicPlaying = true;
+        if (musicIntervalId === null) {
+          playAmbientStepNote();
+          musicIntervalId = window.setInterval(playAmbientStepNote, 920);
+        }
+        updateMusicButtonUI();
+      } catch (err) {
+        isMusicPlaying = false;
+        updateMusicButtonUI();
+      }
+    }
+
+    function stopMusicPlayback() {
+      isMusicPlaying = false;
+      if (musicIntervalId !== null) {
+        clearInterval(musicIntervalId);
+        musicIntervalId = null;
+      }
+      updateMusicButtonUI();
+    }
+
+    function toggleMusicPlayback() {
+      if (isMusicPlaying) {
+        stopMusicPlayback();
+      } else {
+        startMusicPlayback();
+      }
+    }
+
+    function updateMusicButtonUI() {
+      const btn = document.getElementById('music-toggle-btn');
+      const icon = document.getElementById('music-icon');
+      const label = document.getElementById('music-label');
+      if (!btn) return;
+
+      if (isMusicPlaying) {
+        btn.className =
+          'px-2 py-1 rounded-lg bg-pine/25 text-pine border border-pine/50 font-mono text-[10px] sm:text-xs hover:bg-pine/35 transition cursor-pointer flex items-center gap-1';
+        if (icon) icon.textContent = '♫';
+        if (label) label.textContent = 'Music On';
+      } else {
+        btn.className =
+          'px-2 py-1 rounded-lg bg-white/8 text-bone border border-white/12 font-mono text-[10px] sm:text-xs hover:bg-white/15 transition cursor-pointer flex items-center gap-1';
+        if (icon) icon.textContent = '♪';
+        if (label) label.textContent = 'Music';
+      }
+    }
+
+    /**
+     * Normalizes a dataset entry into a unified route object with stops.
+     */
+    function normalizeRouteRecord(routeId, rawDataset) {
+      const fallback = FALLBACK_DATASETS[routeId];
+      const source = rawDataset || fallback;
+      const rawCoords = Array.isArray(source.coords) && source.coords.length >= 2
+        ? source.coords
+        : fallback.coords;
+
+      const stops = rawCoords.map((item, idx) => {
+        const lat = Number(item[0]);
+        const lng = Number(item[1]);
+        const fullLabel = String(item[2] || `Stop ${idx + 1}`);
+        const parts = fullLabel.trim().split(/\s+/);
+        const name = parts[0] || fullLabel;
+        const zhName = parts.slice(1).join(' ') || '';
+        return {
+          index: idx,
+          lat,
+          lng,
+          name,
+          zhName,
+          fullLabel,
+          legNote: ''
+        };
+      });
+
+      stops.forEach((stop, idx) => {
+        if (idx === 0) {
+          stop.legNote = `Origin: ${stop.fullLabel}`;
+        } else {
+          stop.legNote = `Leg ${idx}: ${stops[idx - 1].name} → ${stop.name}`;
+        }
+      });
+
+      return {
+        id: source.id || routeId,
+        year: String(source.year || fallback.year),
+        filterGroup: String(source.filterGroup || source.year || fallback.filterGroup),
+        shortLabel: source.shortLabel || fallback.shortLabel,
+        corridor: source.corridor || fallback.corridor,
+        url: source.url || fallback.url || 'https://latitude900.com/dm/',
+        title: source.meta?.title || fallback.meta.title,
+        description: source.meta?.description || fallback.meta.description,
+        coords: rawCoords,
+        stops
+      };
+    }
+
+    /**
+     * Dynamically loads a ./dataset/*.js script for the requested routeId.
+     */
+    function loadRouteDataset(routeId) {
+      return new Promise((resolve) => {
+        if (state.loadedDatasets[routeId]) {
+          resolve(state.loadedDatasets[routeId]);
+          return;
+        }
+
+        const scriptUrl = DATASET_FILES[routeId];
+        if (!scriptUrl) {
+          const normalized = normalizeRouteRecord(routeId, null);
+          state.loadedDatasets[routeId] = normalized;
+          resolve(normalized);
+          return;
+        }
+
+        const existingScript = document.querySelector(`script[data-route-dataset="${routeId}"]`);
+        if (existingScript) {
+          const registered = window.DM_TRAVEL_DATASETS?.[routeId];
+          const normalized = normalizeRouteRecord(routeId, registered);
+          state.loadedDatasets[routeId] = normalized;
+          resolve(normalized);
+          return;
+        }
+
+        const scriptEl = document.createElement('script');
+        scriptEl.src = scriptUrl;
+        scriptEl.async = true;
+        scriptEl.dataset.routeDataset = routeId;
+
+        scriptEl.onload = () => {
+          const registered = window.DM_TRAVEL_DATASETS?.[routeId];
+          const normalized = normalizeRouteRecord(routeId, registered);
+          state.loadedDatasets[routeId] = normalized;
+          resolve(normalized);
+        };
+
+        scriptEl.onerror = () => {
+          const registered = window.DM_TRAVEL_DATASETS?.[routeId];
+          const normalized = normalizeRouteRecord(routeId, registered);
+          state.loadedDatasets[routeId] = normalized;
+          resolve(normalized);
+        };
+
+        document.head.appendChild(scriptEl);
+      });
+    }
+
+    /**
+     * Returns all routes matching the active year filter.
+     */
+    function getFilteredRoutes() {
+      const allIds = Object.keys(DATASET_FILES);
+      const list = allIds.map((id) =>
+        state.loadedDatasets[id] || normalizeRouteRecord(id, window.DM_TRAVEL_DATASETS?.[id])
+      );
+      return list.filter((r) => r.filterGroup === state.selectedYear);
+    }
+
+    /**
+     * Returns the currently active route object.
+     */
+    function getSelectedRoute() {
+      return (
+        state.loadedDatasets[state.selectedRouteId] ||
+        normalizeRouteRecord(state.selectedRouteId, window.DM_TRAVEL_DATASETS?.[state.selectedRouteId])
+      );
+    }
+
+    /**
+     * Samples position, bearing, drawn coordinates, and active stop along a route
+     * for progressPct in [0, 100].
+     * When clampedPct <= 0, hasDrawnLine is false so no connecting line is drawn before pressing play.
+     */
+    function sampleRouteAtProgress(route, progressPct) {
+      const stops = route.stops;
+      const clampedPct = Math.max(0, Math.min(100, Number(progressPct) || 0));
+
+      if (!stops || stops.length === 0) {
+        return {
+          lat: -33.8804,
+          lng: 151.1155,
+          bearing: 0,
+          stopIndex: 0,
+          hasDrawnLine: false,
+          drawnCoords: [[-33.8804, 151.1155], [-33.8805, 151.1156]]
+        };
+      }
+
+      if (stops.length === 1 || clampedPct <= 0) {
+        const first = stops[0];
+        const second = stops[1] || stops[0];
+        return {
+          lat: first.lat,
+          lng: first.lng,
+          bearing: computeBearing(first.lat, first.lng, second.lat, second.lng),
+          stopIndex: 0,
+          hasDrawnLine: false,
+          drawnCoords: [
+            [first.lat, first.lng],
+            [first.lat, first.lng]
+          ]
+        };
+      }
+
+      const segmentCount = stops.length - 1;
+      const scaled = (clampedPct / 100) * segmentCount;
+      const segIdx = Math.min(segmentCount - 1, Math.floor(scaled));
+      const localT = clampedPct >= 100 ? 1 : scaled - segIdx;
+
+      const startStop = stops[segIdx];
+      const endStop = stops[segIdx + 1];
+
+      const lat = startStop.lat + (endStop.lat - startStop.lat) * localT;
+      const lng = startStop.lng + (endStop.lng - startStop.lng) * localT;
+      const bearing = computeBearing(startStop.lat, startStop.lng, endStop.lat, endStop.lng);
+
+      const drawnCoords = [];
+      for (let i = 0; i <= segIdx; i += 1) {
+        drawnCoords.push([stops[i].lat, stops[i].lng]);
+      }
+      drawnCoords.push([lat, lng]);
+
+      if (drawnCoords.length < 2) {
+        drawnCoords.unshift([stops[0].lat, stops[0].lng]);
+      }
+
+      const stopIndex = localT >= 0.65 ? Math.min(stops.length - 1, segIdx + 1) : segIdx;
+
+      return {
+        lat,
+        lng,
+        bearing,
+        stopIndex,
+        hasDrawnLine: true,
+        drawnCoords
+      };
+    }
+
+    function computeBearing(lat1, lng1, lat2, lng2) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const toDeg = (r) => (r * 180) / Math.PI;
+      const dLng = toRad(lng2 - lng1);
+      const y = Math.sin(dLng) * Math.cos(toRad(lat2));
+      const x =
+        Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+        Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLng);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    /**
+     * Renders the year filter pills.
+     */
+    function renderYearFilters() {
+      const container = document.getElementById('year-filter-group');
+      if (!container) return;
+
+      container.innerHTML = YEAR_FILTERS.map((yr) => {
+        const active = state.selectedYear === yr;
+        const cls = active
+          ? 'bg-ember text-white border-ember/80 shadow-sm'
+          : 'bg-white/6 text-fog border-white/10 hover:text-bone hover:bg-white/12';
+        return `
+          <button
+            type="button"
+            onclick="selectYearFilter('${yr}')"
+            class="px-2.5 py-1 rounded-xl border font-mono text-[11px] font-medium transition cursor-pointer shrink-0 ${cls}"
+          >
+            ${yr}
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Renders the map layer switcher buttons.
+     */
+    function renderLayerSwitcher() {
+      const container = document.getElementById('layer-switcher-group');
+      if (!container) return;
+
+      container.innerHTML = MAP_LAYERS.map((layer) => {
+        const active = state.selectedLayer === layer.id;
+        const cls = active
+          ? 'bg-bone text-obsidian border-bone font-semibold'
+          : 'bg-white/6 text-fog border-white/10 hover:text-bone hover:bg-white/12';
+        return `
+          <button
+            type="button"
+            onclick="setMapLayer('${layer.id}')"
+            class="px-2.5 py-1 rounded-xl border font-mono text-[11px] transition cursor-pointer shrink-0 ${cls}"
+          >
+            ${layer.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Renders the horizontal itinerary selector strip.
+     */
+    function renderRouteStrip() {
+      const container = document.getElementById('route-selector-strip');
+      if (!container) return;
+
+      const filtered = getFilteredRoutes();
+      if (filtered.length === 0) {
+        container.innerHTML = `<span class="px-3 py-1 font-mono text-xs text-fog">No itineraries in ${escapeHtml(state.selectedYear)}</span>`;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((route) => {
+          const isSelected = route.id === state.selectedRouteId;
+          const activeClass = isSelected
+            ? 'bg-ember text-white border-ember shadow-md'
+            : 'bg-white/5 text-bone/85 border-white/10 hover:bg-white/12';
+          return `
+            <button
+              type="button"
+              onclick="selectRoute('${route.id}')"
+              class="px-3 py-1.5 rounded-xl border text-left transition cursor-pointer shrink-0 flex items-center gap-2 ${activeClass}"
+            >
+              <span class="font-mono text-[10px] opacity-80">${escapeHtml(route.year)}</span>
+              <span class="text-xs font-medium">${escapeHtml(route.shortLabel)}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Renders the bottom playback, scrubbing, speed, auto-zoom, music, and waypoint card.
+     */
+    function renderTripOverlay() {
+      const card = document.getElementById('trip-info-card');
+      if (!card) return;
+
+      const route = getSelectedRoute();
+      const sample = sampleRouteAtProgress(route, state.progressPct);
+      const currentStop = route.stops[sample.stopIndex] || route.stops[0];
+      const nextStop = route.stops[Math.min(route.stops.length - 1, sample.stopIndex + 1)] || currentStop;
+
+      const speedButtonsHtml = SPEED_OPTIONS.map((spd) => {
+        const active = state.speedMultiplier === spd;
+        const cls = active
+          ? 'bg-ember text-white border-ember'
+          : 'bg-white/6 text-fog border-white/10 hover:text-bone hover:bg-white/12';
+        return `
+          <button
+            type="button"
+            onclick="setPlaybackSpeed(${spd})"
+            class="px-2 py-0.5 rounded-lg border font-mono text-[10px] transition cursor-pointer ${cls}"
+          >
+            ${spd}x
+          </button>
+        `;
+      }).join('');
+
+      const autoZoomCls = state.autoZoom
+        ? 'bg-ember/25 text-ember border-ember/50'
+        : 'bg-white/8 text-fog border-white/12 hover:text-bone hover:bg-white/15';
+
+      const musicCls = isMusicPlaying
+        ? 'bg-pine/25 text-pine border-pine/50'
+        : 'bg-white/8 text-bone border-white/12 hover:bg-white/15';
+
+      const stopChipsHtml = route.stops
+        .map((stop, idx) => {
+          const isActive = idx === sample.stopIndex;
+          const isVisited = idx < sample.stopIndex;
+          let chipClass = 'bg-white/5 text-fog border-white/10 hover:text-bone hover:bg-white/10';
+          if (isActive) {
+            chipClass = 'bg-ember text-white border-ember font-semibold shadow-sm';
+          } else if (isVisited) {
+            chipClass = 'bg-pine/15 text-pine border-pine/35 hover:bg-pine/25';
+          }
+          return `
+            <button
+              type="button"
+              onclick="jumpToStop(${idx})"
+              title="${escapeHtml(stop.fullLabel)}"
+              class="px-2 py-1 rounded-lg border font-mono text-[10px] transition cursor-pointer shrink-0 ${chipClass}"
+            >
+              ${idx + 1}. ${escapeHtml(stop.name)}
+            </button>
+          `;
+        })
+        .join('');
+
+      card.innerHTML = `
+        <div class="flex flex-col gap-2.5">
+          <!-- Top Row: Route Title + Action Buttons -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-[10px] font-mono text-fog">
+                <span class="text-ember font-semibold">${escapeHtml(route.year)}</span>
+                <span>•</span>
+                <span class="truncate">${escapeHtml(route.corridor)}</span>
+              </div>
+              <h1 class="font-display text-sm sm:text-base font-bold text-bone leading-snug truncate">
+                ${escapeHtml(route.title)}
+              </h1>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onclick="toggleAutoZoom()"
+                title="Auto zoom in/out while drawing route"
+                class="px-2 py-1 rounded-lg border font-mono text-[10px] sm:text-xs transition cursor-pointer ${autoZoomCls}"
+              >
+                Zoom ${state.autoZoom ? 'On' : 'Off'}
+              </button>
+
+              <button
+                type="button"
+                id="music-toggle-btn"
+                onclick="toggleMusicPlayback()"
+                title="Toggle ambient music"
+                class="px-2 py-1 rounded-lg border font-mono text-[10px] sm:text-xs transition cursor-pointer flex items-center gap-1 ${musicCls}"
+              >
+                <span id="music-icon" aria-hidden="true">${isMusicPlaying ? '♫' : '♪'}</span>
+                <span id="music-label" class="hidden sm:inline">${isMusicPlaying ? 'Music On' : 'Music'}</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="toggleMobileCardDetails()"
+                class="sm:hidden px-2 py-1 rounded-lg bg-white/8 text-bone border border-white/12 font-mono text-[10px] cursor-pointer"
+              >
+                ${state.mobileCardExpanded ? 'Less ▴' : 'Stops ▾'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Current Waypoint & Leg Readout -->
+          <div class="flex items-center justify-between gap-2 text-[11px] font-mono bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5">
+            <div class="truncate text-bone">
+              <span class="text-ember font-semibold">●</span>
+              ${escapeHtml(currentStop.fullLabel)}
+              ${
+                nextStop && nextStop.index !== currentStop.index
+                  ? `<span class="text-fog"> → ${escapeHtml(nextStop.name)}</span>`
+                  : ''
+              }
+            </div>
+            <div class="shrink-0 text-fog">
+              ${sample.stopIndex + 1}/${route.stops.length} · ${Math.round(state.progressPct)}%
+            </div>
+          </div>
+
+          <!-- Playback & Scrubber Row -->
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="togglePlayPause()"
+              aria-label="${state.isPlaying ? 'Pause route drawing' : 'Play route drawing'}"
+              class="px-3.5 py-1.5 rounded-xl bg-ember hover:bg-ember/90 text-white font-mono text-xs font-semibold transition cursor-pointer shrink-0 shadow-sm flex items-center justify-center min-w-[44px]"
+            >
+              ${state.isPlaying ? '❚❚' : '▶'}
+            </button>
+
+            <button
+              type="button"
+              onclick="replayRoute()"
+              title="Replay route from start"
+              class="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-bone border border-white/12 font-mono text-xs transition cursor-pointer shrink-0"
+            >
+              ↺
+            </button>
+
+            <div class="flex-1 flex items-center">
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="0.2"
+                value="${state.progressPct}"
+                oninput="scrubRoute(this.value)"
+                aria-label="Route progress scrubber"
+                class="route-scrubber"
+              />
+            </div>
+
+            <div class="hidden sm:flex items-center gap-1 shrink-0">
+              ${speedButtonsHtml}
+            </div>
+          </div>
+
+          <!-- Waypoint Chips (always visible on sm+, toggleable on mobile) -->
+          <div class="${state.mobileCardExpanded ? 'flex' : 'hidden'} sm:flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            ${stopChipsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * Filters routes by year and switches to the first matching route if needed.
+     */
+    async function selectYearFilter(year) {
+      state.selectedYear = year;
+      renderYearFilters();
+
+      const filtered = getFilteredRoutes();
+      if (filtered.length > 0 && !filtered.some((r) => r.id === state.selectedRouteId)) {
+        await selectRoute(filtered[0].id);
+      } else {
+        renderRouteStrip();
+        renderTripOverlay();
+      }
+    }
+
+    /**
+     * Loads and activates a travel route, pins its locations, and resets drawing state.
+     */
+    async function selectRoute(routeId) {
+      stopAnimation();
+      state.selectedRouteId = routeId;
+      state.progressPct = 0;
+      state.activeStopIndex = 0;
+      lastAutoZoomBucket = null;
+
+      await loadRouteDataset(routeId);
+
+      renderRouteStrip();
+      renderTripOverlay();
+
+      if (state.engineMode === 'here' && hereMap) {
+        rebuildHereRouteOverlay(getSelectedRoute());
+        fitMapToActiveRoute(false);
+        updateHereMotion(getSelectedRoute(), sampleRouteAtProgress(getSelectedRoute(), state.progressPct));
+      } else {
+        resetDemoCameraToRoute(getSelectedRoute());
+        renderDemoCanvas();
+      }
+    }
+
+    /**
+     * Jumps playback directly to a specific stop index.
+     */
+    function jumpToStop(stopIndex) {
+      const route = getSelectedRoute();
+      const total = route.stops.length;
+      if (total <= 1) return;
+
+      const clampedIdx = Math.max(0, Math.min(total - 1, Number(stopIndex) || 0));
+      state.progressPct = (clampedIdx / (total - 1)) * 100;
+      state.activeStopIndex = clampedIdx;
+      lastAutoZoomBucket = null;
+
+      updateMotionOnActiveEngine();
+      if (state.autoZoom) {
+        applyAutoZoomForCurrentProgress(true);
+      }
+      renderTripOverlay();
+    }
+
+    /**
+     * Scrubs route progress from the range slider.
+     */
+    function scrubRoute(value) {
+      state.progressPct = Math.max(0, Math.min(100, Number(value) || 0));
+      lastAutoZoomBucket = null;
+      updateMotionOnActiveEngine();
+      if (state.autoZoom) {
+        applyAutoZoomForCurrentProgress(true);
+      }
+      renderTripOverlay();
+    }
+
+    function setPlaybackSpeed(spd) {
+      state.speedMultiplier = Number(spd) || 1;
+      renderTripOverlay();
+    }
+
+    function togglePlayPause() {
+      if (state.isPlaying) {
+        stopAnimation();
+      } else {
+        startAnimation();
+        if (!isMusicPlaying) {
+          startMusicPlayback();
+        }
+      }
+    }
+
+    function replayRoute() {
+      stopAnimation();
+      state.progressPct = 0;
+      state.activeStopIndex = 0;
+      lastAutoZoomBucket = null;
+      updateMotionOnActiveEngine();
+      if (state.autoZoom) {
+        applyAutoZoomForCurrentProgress(true);
+      } else {
+        fitMapToActiveRoute(true);
+      }
+      renderTripOverlay();
+      startAnimation();
+      if (!isMusicPlaying) {
+        startMusicPlayback();
+      }
+    }
+
+    function startAnimation() {
+      if (state.progressPct >= 100) {
+        state.progressPct = 0;
+      }
+      state.isPlaying = true;
+      lastFrameTime = performance.now();
+      renderTripOverlay();
+
+      const tick = (now) => {
+        if (!state.isPlaying) return;
+        const dtSec = Math.min(0.1, Math.max(0, (now - (lastFrameTime || now)) / 1000));
+        lastFrameTime = now;
+
+        state.progressPct += dtSec * BASE_PCT_PER_SECOND * state.speedMultiplier;
+
+        if (state.progressPct >= 100) {
+          state.progressPct = 100;
+          state.isPlaying = false;
+          updateMotionOnActiveEngine();
+          fitMapToActiveRoute(true);
+          renderTripOverlay();
+          stopAnimationLoopOnly();
+          return;
+        }
+
+        updateMotionOnActiveEngine();
+        if (state.autoZoom) {
+          applyAutoZoomForCurrentProgress(false);
+        }
+        renderTripOverlay();
+
+        rafId = requestAnimationFrame(tick);
+      };
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopAnimationLoopOnly() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastFrameTime = null;
+    }
+
+    function stopAnimation() {
+      state.isPlaying = false;
+      stopAnimationLoopOnly();
+      if (state.autoZoom) {
+        fitMapToActiveRoute(true);
+      }
+      renderTripOverlay();
+    }
+
+    /**
+     * Updates route line, traveler pin, and waypoint states on the active map engine.
+     */
+    function updateMotionOnActiveEngine() {
+      const route = getSelectedRoute();
+      const sample = sampleRouteAtProgress(route, state.progressPct);
+      state.activeStopIndex = sample.stopIndex;
+
+      if (state.engineMode === 'here' && hereMap) {
+        updateHereMotion(route, sample);
+      } else {
+        renderDemoCanvas();
+      }
+    }
+
+    /**
+     * Creates a HERE H.geo.LineString from an array of [lat, lng] coordinates.
+     */
+    function createHereLineString(latLngPairs) {
+      const lineString = new H.geo.LineString();
+      const validPairs = Array.isArray(latLngPairs) && latLngPairs.length >= 2
+        ? latLngPairs
+        : [
+            [-33.8804, 151.1155],
+            [-33.8805, 151.1156]
+          ];
+
+      for (let i = 0; i < validPairs.length; i += 1) {
+        const pt = validPairs[i];
+        if (Array.isArray(pt) && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
+          lineString.pushLatLngAlt(pt[0], pt[1], 0);
+        }
+      }
+
+      if (lineString.getPointCount() < 2) {
+        lineString.pushLatLngAlt(-33.8804, 151.1155, 0);
+        lineString.pushLatLngAlt(-33.8805, 151.1156, 0);
+      }
+
+      return lineString;
+    }
+
+    /**
+     * Creates a DOM element for a waypoint pin along the route.
+     */
+    function createHerePinElement(stop, index, isActive, isVisited) {
+      const el = document.createElement('div');
+      el.className = `here-pin-marker${isActive ? ' active' : ''}${!isActive && isVisited ? ' visited' : ''}`;
+      el.title = stop.fullLabel;
+      el.innerHTML = `
+        <span class="here-pin-dot"></span>
+        <span class="here-pin-label">${index + 1}. ${escapeHtml(stop.name)}</span>
+      `;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        jumpToStop(index);
+      });
+      return el;
+    }
+
+    /**
+     * Rebuilds the route polylines and location pins on the HERE map for the active route.
+     */
+    function rebuildHereRouteOverlay(route) {
+      if (!hereMap) return;
+
+      if (Array.isArray(hereRouteLines) && hereRouteLines.length > 0) {
+        hereMap.removeObjects(hereRouteLines);
+        hereRouteLines = [];
+      }
+      if (Array.isArray(hereLocationPinMarkers) && hereLocationPinMarkers.length > 0) {
+        hereMap.removeObjects(hereLocationPinMarkers);
+        hereLocationPinMarkers = [];
+      }
+
+      const initialSample = sampleRouteAtProgress(route, state.progressPct);
+      const progressLineString = createHereLineString(initialSample.drawnCoords);
+      hereProgressLine = new H.map.Polyline(progressLineString, {
+        style: new H.map.SpatialStyle({
+          strokeColor: '#EA580C',
+          lineWidth: 5
+        })
+      });
+      hereProgressLine.setVisibility(Boolean(initialSample.hasDrawnLine));
+
+      hereRouteLines = [hereProgressLine];
+      hereMap.addObjects(hereRouteLines);
+
+      hereLocationPinMarkers = route.stops.map((stop, idx) => {
+        const isActive = idx === initialSample.stopIndex;
+        const isVisited = idx < initialSample.stopIndex;
+        const domIcon = new H.map.DomIcon(createHerePinElement(stop, idx, isActive, isVisited));
+        const marker = new H.map.DomMarker({ lat: stop.lat, lng: stop.lng }, { icon: domIcon });
+        return marker;
+      });
+
+      hereMap.addObjects(hereLocationPinMarkers);
+
+      if (!hereVehicleDomMarker) {
+        const travelerIcon = new H.map.DomIcon(`
+          <div class="here-traveler-marker">
+            <div class="here-traveler-pulse"></div>
+            <div class="here-traveler-core"></div>
+          </div>
+        `);
+        hereVehicleDomMarker = new H.map.DomMarker(
+          { lat: initialSample.lat, lng: initialSample.lng },
+          { icon: travelerIcon, zIndex: 99 }
+        );
+        hereMap.addObject(hereVehicleDomMarker);
+      } else {
+        hereVehicleDomMarker.setGeometry({ lat: initialSample.lat, lng: initialSample.lng });
+      }
+    }
+
+    /**
+     * Updates the progressive drawn polyline, traveler pin, and waypoint highlight states on HERE Map.
+     */
+    function updateHereMotion(route, sample) {
+      if (!hereMap) return;
+
+      if (hereProgressLine) {
+        if (sample.hasDrawnLine) {
+          const updatedLineString = createHereLineString(sample.drawnCoords);
+          hereProgressLine.setGeometry(updatedLineString);
+          hereProgressLine.setVisibility(true);
+        } else {
+          hereProgressLine.setVisibility(false);
+        }
+      }
+
+      if (hereVehicleDomMarker) {
+        hereVehicleDomMarker.setGeometry({ lat: sample.lat, lng: sample.lng });
+      }
+
+      if (Array.isArray(hereLocationPinMarkers) && hereLocationPinMarkers.length === route.stops.length) {
+        hereLocationPinMarkers.forEach((marker, idx) => {
+          const isActive = idx === sample.stopIndex;
+          const isVisited = idx < sample.stopIndex;
+          marker.setIcon(
+            new H.map.DomIcon(createHerePinElement(route.stops[idx], idx, isActive, isVisited))
+          );
+        });
+      }
+    }
+
+    /**
+     * Switches HERE map base layer style ('normal' | 'terrain' | 'satellite').
+     */
+    function setMapLayer(layerId) {
+      state.selectedLayer = layerId;
+      renderLayerSwitcher();
+
+      if (state.engineMode === 'here' && hereMap && hereDefaultLayers) {
+        try {
+          if (layerId === 'satellite' && hereDefaultLayers.raster?.satellite?.map) {
+            hereMap.setBaseLayer(hereDefaultLayers.raster.satellite.map);
+          } else if (layerId === 'terrain' && hereDefaultLayers.raster?.terrain?.map) {
+            hereMap.setBaseLayer(hereDefaultLayers.raster.terrain.map);
+          } else if (hereDefaultLayers.vector?.normal?.map) {
+            hereMap.setBaseLayer(hereDefaultLayers.vector.normal.map);
+          }
+        } catch (err) {
+          // Ignore layer switch errors if layer variant is unavailable
+        }
+      } else {
+        renderDemoCanvas();
+      }
+    }
+
+    /**
+     * Fits the map camera to frame the full active route.
+     */
+    function fitMapToActiveRoute(animate = true) {
+      const route = getSelectedRoute();
+      if (!route || !route.stops || route.stops.length === 0) return;
+
+      if (state.engineMode === 'here' && hereMap) {
+        try {
+          const lineString = createHereLineString(route.stops.map((s) => [s.lat, s.lng]));
+          const bbox = lineString.getBoundingBox();
+          if (bbox) {
+            isProgrammaticCameraMove = true;
+            hereMap.getViewModel().setLookAtData(
+              {
+                bounds: bbox
+              },
+              animate
+            );
+            window.setTimeout(() => {
+              isProgrammaticCameraMove = false;
+            }, 350);
+          }
+        } catch (err) {
+          // Fallback center if bounding box fails
+        }
+      } else {
+        resetDemoCameraToRoute(route);
+        renderDemoCanvas();
+      }
+    }
+
+    /**
+     * Dynamically zooms in to follow the drawn line & traveler while playing,
+     * and smoothly zooms out toward the full route as drawing completes.
+     */
+    function applyAutoZoomForCurrentProgress(force = false) {
+      const route = getSelectedRoute();
+      if (!route || !route.stops || route.stops.length < 2) return;
+
+      const sample = sampleRouteAtProgress(route, state.progressPct);
+
+      if (state.engineMode === 'here' && hereMap) {
+        try {
+          const vm = hereMap.getViewModel();
+          const currentLookAt = vm.getLookAtData();
+          const baseZoom = currentLookAt && Number.isFinite(currentLookAt.zoom) ? currentLookAt.zoom : 7;
+
+          const completionEase =
+            state.progressPct > 88 ? Math.max(0, (100 - state.progressPct) / 12) : 1;
+          const targetZoom = Math.min(13.5, Math.max(4.5, baseZoom + 1.4 * completionEase));
+          const zoomBucket = Math.round(targetZoom * 2) / 2;
+
+          if (force || zoomBucket !== lastAutoZoomBucket || state.isPlaying) {
+            lastAutoZoomBucket = zoomBucket;
+            isProgrammaticCameraMove = true;
+            vm.setLookAtData(
+              {
+                position: { lat: sample.lat, lng: sample.lng, alt: 0 },
+                zoom: state.isPlaying ? Math.max(baseZoom, 8.2 * completionEase + 4.2 * (1 - completionEase)) : baseZoom
+              },
+              !force
+            );
+            window.setTimeout(() => {
+              isProgrammaticCameraMove = false;
+            }, 250);
+          }
+        } catch (err) {
+          // Ignore camera update errors during transitions
+        }
+      } else {
+        const completionEase =
+          state.progressPct > 88 ? Math.max(0, (100 - state.progressPct) / 12) : 1;
+        const desiredZoom = state.isPlaying ? 1 + 1.15 * completionEase : 1;
+        demoState.zoom += (desiredZoom - demoState.zoom) * (force ? 1 : 0.14);
+        renderDemoCanvas();
+      }
+    }
+
+    /**
+     * Cleans up HERE Maps instances safely.
+     */
+    function destroyHereMap() {
+      try {
+        if (hereMap && Array.isArray(hereRouteLines) && hereRouteLines.length > 0) {
+          hereMap.removeObjects(hereRouteLines);
+        }
+      } catch (e) {}
+      hereRouteLines = [];
+      hereProgressLine = null;
+
+      try {
+        if (hereMap && Array.isArray(hereLocationPinMarkers) && hereLocationPinMarkers.length > 0) {
+          hereMap.removeObjects(hereLocationPinMarkers);
+        }
+      } catch (e) {}
+      hereLocationPinMarkers = [];
+
+      try {
+        if (hereMap && hereVehicleDomMarker) {
+          hereMap.removeObject(hereVehicleDomMarker);
+        }
+      } catch (e) {}
+      hereVehicleDomMarker = null;
+
+      try {
+        if (hereMap) {
+          hereMap.dispose();
+        }
+      } catch (e) {}
+
+      hereMap = null;
+      hereBehavior = null;
+      hereUi = null;
+      hereDefaultLayers = null;
+      herePlatform = null;
+    }
+
+    /**
+     * Activates the Demo Canvas fallback if HERE Maps cannot initialize.
+     */
+    function activateDemoCanvas() {
+      destroyHereMap();
+      state.engineMode = 'demo';
+
+      const hereContainer = document.getElementById('here-map');
+      const canvas = document.getElementById('demo-map-canvas');
+      if (hereContainer) hereContainer.classList.add('hidden');
+      if (canvas) {
+        canvas.classList.remove('hidden');
+        resizeDemoCanvas();
+        resetDemoCameraToRoute(getSelectedRoute());
+        renderDemoCanvas();
+      }
+    }
+
+    /**
+     * Initializes HERE Maps v3.2 and falls back gracefully to Demo Canvas on failure.
+     */
+    function initHereMapEngine(apiKey) {
+      if (!apiKey || typeof H === 'undefined' || !H.service || !H.Map) {
+        activateDemoCanvas();
+        return;
+      }
+
+      try {
+        destroyHereMap();
+
+        const hereContainer = document.getElementById('here-map');
+        const canvas = document.getElementById('demo-map-canvas');
+        if (canvas) canvas.classList.add('hidden');
+        if (hereContainer) hereContainer.classList.remove('hidden');
+
+        herePlatform = new H.service.Platform({ apikey: apiKey });
+        hereDefaultLayers = herePlatform.createDefaultLayers();
+
+        const route = getSelectedRoute();
+        const firstStop = route.stops[0] || { lat: -33.8804, lng: 151.1155 };
+
+        hereMap = new H.Map(
+          hereContainer,
+          hereDefaultLayers.vector?.normal?.map || hereDefaultLayers.raster?.normal?.map,
+          {
+            center: { lat: firstStop.lat, lng: firstStop.lng },
+            zoom: 6,
+            pixelRatio: window.devicePixelRatio || 1
+          }
+        );
+
+        hereBehavior = new H.mapevents.Behavior(new H.mapevents.MapEvents(hereMap));
+        hereUi = H.ui.UI.createDefault(hereMap, hereDefaultLayers);
+
+        hereMap.addEventListener('mapviewchangeend', () => {
+          if (!isProgrammaticCameraMove && state.isPlaying && state.autoZoom) {
+            state.autoZoom = false;
+            renderTripOverlay();
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          if (hereMap) {
+            hereMap.getViewPort().resize();
+          }
+          if (state.engineMode === 'demo') {
+            resizeDemoCanvas();
+            renderDemoCanvas();
+          }
+        });
+
+        state.engineMode = 'here';
+        setMapLayer(state.selectedLayer);
+        rebuildHereRouteOverlay(route);
+        fitMapToActiveRoute(false);
+        updateHereMotion(route, sampleRouteAtProgress(route, state.progressPct));
+      } catch (err) {
+        activateDemoCanvas();
+      }
+    }
+
+    /**
+     * Resizes the Demo Canvas to match viewport dimensions & devicePixelRatio.
+     */
+    function resizeDemoCanvas() {
+      const canvas = document.getElementById('demo-map-canvas');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    /**
+     * Resets Demo Canvas pan and zoom for a route.
+     */
+    function resetDemoCameraToRoute(route) {
+      demoState.panX = 0;
+      demoState.panY = 0;
+      demoState.zoom = 1;
+      if (!route) return;
+    }
+
+    /**
+     * Projects [lat, lng] into canvas pixel coordinates.
+     */
+    function projectDemoCoord(lat, lng, bounds, width, height) {
+      const padX = Math.max(56, width * 0.14);
+      const padTop = Math.max(96, height * 0.16);
+      const padBottom = Math.max(190, height * 0.28);
+
+      const usableW = Math.max(120, width - padX * 2);
+      const usableH = Math.max(120, height - padTop - padBottom);
+
+      const spanLng = Math.max(0.05, bounds.maxLng - bounds.minLng);
+      const spanLat = Math.max(0.05, bounds.maxLat - bounds.minLat);
+
+      const scale = Math.min(usableW / spanLng, usableH / spanLat) * demoState.zoom;
+
+      const centerLng = (bounds.minLng + bounds.maxLng) / 2;
+      const centerLat = (bounds.minLat + bounds.maxLat) / 2;
+
+      const screenCenterX = width / 2 + demoState.panX;
+      const screenCenterY = (padTop + (height - padBottom)) / 2 + demoState.panY;
+
+      const x = screenCenterX + (lng - centerLng) * scale;
+      const y = screenCenterY - (lat - centerLat) * scale;
+      return { x, y };
+    }
+
+    /**
+     * Renders the fallback Demo Canvas with grid, progressive drawn line (only after progress > 0),
+     * pinned stops, and traveler marker.
+     */
+    function renderDemoCanvas() {
+      const canvas = document.getElementById('demo-map-canvas');
+      if (!canvas || canvas.classList.contains('hidden')) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const route = getSelectedRoute();
+      const stops = route.stops || [];
+
+      if (state.selectedLayer === 'satellite') {
+        ctx.fillStyle = '#0B1324';
+      } else if (state.selectedLayer === 'terrain') {
+        ctx.fillStyle = '#11201C';
+      } else {
+        ctx.fillStyle = '#0F172A';
+      }
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      const step = 48;
+      for (let x = ((demoState.panX % step) + step) % step; x < width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = ((demoState.panY % step) + step) % step; y < height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      if (stops.length === 0) return;
+
+      let minLat = Infinity;
+      let maxLat = -Infinity;
+      let minLng = Infinity;
+      let maxLng = -Infinity;
+      stops.forEach((s) => {
+        if (s.lat < minLat) minLat = s.lat;
+        if (s.lat > maxLat) maxLat = s.lat;
+        if (s.lng < minLng) minLng = s.lng;
+        if (s.lng > maxLng) maxLng = s.lng;
+      });
+
+      const sample = sampleRouteAtProgress(route, state.progressPct);
+
+      if (state.autoZoom && state.isPlaying) {
+        const boundsTemp = { minLat, maxLat, minLng, maxLng };
+        const pCurrent = projectDemoCoord(sample.lat, sample.lng, boundsTemp, width, height);
+        const targetCenterY = height * 0.44;
+        demoState.panX += (width / 2 - pCurrent.x) * 0.14;
+        demoState.panY += (targetCenterY - pCurrent.y) * 0.14;
+      }
+
+      const bounds = { minLat, maxLat, minLng, maxLng };
+
+      // Only draw connecting route line once progress > 0 (after pressing play/scrubbing)
+      if (sample.hasDrawnLine && sample.drawnCoords.length >= 2) {
+        ctx.save();
+        ctx.beginPath();
+        sample.drawnCoords.forEach((pair, i) => {
+          const pt = projectDemoCoord(pair[0], pair[1], bounds, width, height);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.strokeStyle = '#EA580C';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Pinned stops & labels
+      stops.forEach((stop, idx) => {
+        const pt = projectDemoCoord(stop.lat, stop.lng, bounds, width, height);
+        const isActive = idx === sample.stopIndex;
+        const isVisited = idx < sample.stopIndex;
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, isActive ? 7 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = isActive ? '#EA580C' : isVisited ? '#10B981' : '#0F172A';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#F8FAFC';
+        ctx.stroke();
+
+        ctx.font = `${isActive ? '600 ' : ''}10px "JetBrains Mono", monospace`;
+        ctx.fillStyle = isActive ? '#F8FAFC' : 'rgba(248, 250, 252, 0.78)';
+        ctx.fillText(`${idx + 1}. ${stop.name}`, pt.x + 8, pt.y - 6);
+      });
+
+      const travelerPt = projectDemoCoord(sample.lat, sample.lng, bounds, width, height);
+      ctx.beginPath();
+      ctx.arc(travelerPt.x, travelerPt.y, 13, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(234, 88, 12, 0.25)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(travelerPt.x, travelerPt.y, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#EA580C';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.stroke();
+    }
+
+    /**
+     * Binds pan and wheel zoom events on the Demo Canvas.
+     */
+    function bindDemoCanvasEvents() {
+      const canvas = document.getElementById('demo-map-canvas');
+      if (!canvas) return;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        demoState.isDragging = true;
+        demoState.dragStartX = e.clientX;
+        demoState.dragStartY = e.clientY;
+        demoState.lastPanX = demoState.panX;
+        demoState.lastPanY = demoState.panY;
+        if (state.isPlaying && state.autoZoom) {
+          state.autoZoom = false;
+          renderTripOverlay();
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!demoState.isDragging) return;
+        demoState.panX = demoState.lastPanX + (e.clientX - demoState.dragStartX);
+        demoState.panY = demoState.lastPanY + (e.clientY - demoState.dragStartY);
+        renderDemoCanvas();
+      });
+
+      window.addEventListener('pointerup', () => {
+        demoState.isDragging = false;
+      });
+
+      canvas.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.12 : 0.89;
+          demoState.zoom = Math.max(0.5, Math.min(8, demoState.zoom * factor));
+          if (state.isPlaying && state.autoZoom) {
+            state.autoZoom = false;
+            renderTripOverlay();
+          }
+          renderDemoCanvas();
+        },
+        { passive: false }
+      );
+    }
+
+    /**
+     * Bootstraps the application on DOMContentLoaded.
+     */
+    document.addEventListener('DOMContentLoaded', async () => {
+      renderYearFilters();
+      renderLayerSwitcher();
+      bindDemoCanvasEvents();
+
+      await loadRouteDataset(state.selectedRouteId);
+      renderRouteStrip();
+      renderTripOverlay();
+      updateMusicButtonUI();
+
+      initHereMapEngine(HERE_API_KEY);
+    });
+  </script>
+</body>
+</html>
