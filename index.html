@@ -615,8 +615,6 @@
     function getEffectivePctPerSecond(route) {
       const stopCount = Array.isArray(route?.stops) ? route.stops.length : REFERENCE_SEGMENTS + 1;
       const segments = Math.max(1, stopCount - 1);
-      // Square-root scaling gives longer routes noticeably more drawing time per segment
-      // while keeping total duration bounded.
       const lengthFactor = Math.pow(REFERENCE_SEGMENTS / segments, 0.55);
       const clampedFactor = Math.max(0.18, Math.min(1.25, lengthFactor));
       return BASE_PCT_PER_SECOND * clampedFactor * state.speedMultiplier;
@@ -1251,6 +1249,11 @@
           <!-- Waypoint Chips (always visible on sm+, toggleable on mobile) -->
           <div class="${state.mobileCardExpanded ? 'flex' : 'hidden'} sm:flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
             ${stopChipsHtml}
+          </div>
+
+          <!-- Attribution Note -->
+          <div class="text-right font-mono text-[10px] text-fog/80 pt-0.5">
+            A project of <a href="https://FredMeng.com" target="_blank" rel="noopener noreferrer" class="underline hover:text-bone transition">FredMeng.com</a>
           </div>
         </div>
       `;
