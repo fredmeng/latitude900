@@ -584,6 +584,17 @@
       mobileCardExpanded: false
     };
 
+    // HERE Maps API v3.2 instance & overlay collections
+    var herePlatform = null;
+    var hereDefaultLayers = null;
+    var hereMap = null;
+    var hereBehavior = null;
+    var hereUi = null;
+    var hereRouteLines = new Map();
+    var hereProgressLine = null;
+    var hereVehicleDomMarker = null;
+    var hereLocationPinMarkers = [];
+
     function toggleAutoZoom() {
       state.autoZoom = !state.autoZoom;
       renderTripOverlay();
@@ -909,15 +920,28 @@
     }
 
     function destroyHereMap() {
-      hereLocationPinMarkers.forEach((marker) => {
+      const pinMarkers = Array.isArray(window.hereLocationPinMarkers)
+        ? window.hereLocationPinMarkers
+        : typeof hereLocationPinMarkers !== 'undefined' && Array.isArray(hereLocationPinMarkers)
+        ? hereLocationPinMarkers
+        : [];
+
+      pinMarkers.forEach((marker) => {
         try {
-          if (hereMap) hereMap.removeObject(marker);
+          if (hereMap && marker) hereMap.removeObject(marker);
         } catch (e) {
           // ignore
         }
       });
-      hereLocationPinMarkers = [];
-      hereRouteLines.clear();
+
+      if (typeof hereLocationPinMarkers !== 'undefined') {
+        hereLocationPinMarkers.length = 0;
+      }
+      window.hereLocationPinMarkers = [];
+
+      if (hereRouteLines && typeof hereRouteLines.clear === 'function') {
+        hereRouteLines.clear();
+      }
       hereProgressLine = null;
       hereVehicleDomMarker = null;
       hereBehavior = null;
