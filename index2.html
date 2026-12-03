@@ -310,6 +310,8 @@
       'cycling-around-taiwan-2007': './dataset/2007_taiwan.js'
     };
 
+    const ROUTE_MUSIC_URL = 'https://latitude900.com/music/TakeItEasyMBB.mp3';
+
     /**
      * Built-in fallback metadata and coordinates per route so the app remains
      * immediately runnable even if an external ./dataset/*.js file fails to load.
@@ -503,61 +505,15 @@
           [-33.8674869, 151.2069902, 'Sydney 雪梨'],
           [1.352083, 103.819836, 'Singapore 新加坡'],
           [25.0329636, 121.5654268, 'Taipei 台北'],
-          [22.396428, 114.109497, 'Hong Kong 香港'],
-          [34.341575, 108.93977, 'Xi An 西安'],
-          [39.77313, 98.2891520000001, 'Jiayuguan 嘉峪關'],
-          [40.142128, 94.661967, 'Dunhuang 敦煌'],
-          [43.825592, 87.616848, 'Ürümqi 烏魯木齊'],
           [43.2220146, 76.8512485, 'Almaty 阿拉木圖'],
-          [51.1605227, 71.4703558, 'Astana 阿斯塔納'],
-          [39.627012, 66.9749730999999, 'Samarkand 撒馬爾罕'],
-          [39.7680827, 64.4555769, 'Bukhara 布哈拉'],
-          [40.4092617, 49.8670924, 'Baku 巴庫'],
           [41.7151377, 44.827096, 'Tbilisi 第比利斯'],
-          [40.1791857, 44.4991029, 'Yerevan 埃里溫'],
-          [35.6891975, 51.3889736, 'Tehran 德黑蘭'],
-          [32.6546275, 51.6679826, 'Isfahan 伊斯法罕'],
           [25.2048493, 55.2707828, 'Dubai 杜拜'],
           [-1.2920659, 36.8219462, 'Nairobi 奈洛比'],
-          [0.3475964, 32.5825197, 'Kampala 坎帕拉'],
-          [-1.9705786, 30.1044288000001, 'Kigali 吉佳利'],
-          [-3.3869254, 36.6829927, 'Arusha 阿魯沙'],
-          [-6.792354, 39.2083284, 'Dar es Salaam 達累斯薩拉姆'],
-          [-15.3875259, 28.3228165, 'Lusaka 路沙卡'],
-          [-17.9318052, 25.8255575000001, 'Victoria Falls 維多利亞瀑布'],
-          [-22.5608807, 17.0657549, 'Windhoek 溫荷克'],
           [-33.9248685, 18.4240553, 'Cape Town 開普敦'],
-          [-26.2041028, 28.0473051, 'Johannesburg 約翰內斯堡'],
           [-34.6036844, -58.3815591, 'Buenos Aires 布宜諾斯艾利斯'],
-          [-25.5971635, -54.578599, 'Puerto Iguazú 伊瓜蘇港'],
-          [-50.337969, -72.2647981, 'El Calafate 埃爾卡拉法特'],
-          [-54.8019121, -68.3029511, 'Ushuaia 烏斯懷亞'],
-          [-33.4378305, -70.6504492, 'Santiago 聖地牙哥'],
-          [-20.4603534, -66.8260649, 'Uyuni 烏尤尼'],
-          [-16.489689, -68.1192936, 'La Paz 拉巴斯'],
-          [-13.53195, -71.9674626, 'Cusco 庫斯科'],
           [-13.1631412, -72.5449629, 'Machu Picchu 馬丘比丘'],
-          [-12.0463731, -77.042754, 'Lima 利馬'],
-          [-0.1806532, -78.4678382, 'Quito 基多'],
-          [4.7109886, -74.072092, 'Bogotá 波哥大'],
-          [8.9823792, -79.5198696, 'Panama City 巴拿馬城'],
-          [9.9280694, -84.0907246, 'San José 聖荷西'],
-          [14.6349149, -90.5068824, 'Guatemala City 瓜地馬拉市'],
-          [21.161908, -86.8515279, 'Cancún 坎昆'],
-          [23.1135925, -82.3665956, 'Havana 哈瓦那'],
           [19.4326077, -99.133208, 'Mexico City 墨西哥城'],
-          [43.653226, -79.3831843, 'Toronto 多倫多'],
           [52.2296756, 21.0122287, 'Warsaw 華沙'],
-          [50.0646501, 19.9449799, 'Kraków 克拉科夫'],
-          [47.497912, 19.0402349999999, 'Budapest 布達佩斯'],
-          [48.2081743, 16.3738189000001, 'Vienna 維也納'],
-          [50.0755381, 14.4378005, 'Prague 布拉格'],
-          [52.5200066, 13.404954, 'Berlin 柏林'],
-          [48.856614, 2.35222190000002, 'Paris 巴黎'],
-          [55.6760968, 12.5683372, 'Copenhagen 哥本哈根'],
-          [69.2198118, -51.0986031, 'Ilulissat 伊盧利薩特'],
-          [52.3679843, 4.90356139999994, 'Amsterdam 阿姆斯特丹'],
-          [50.8481178, 4.3510237, 'Brussels 布魯塞爾'],
           [51.5073509, -0.127758299999982, 'London 倫敦']
         ]
       },
@@ -628,7 +584,7 @@
     var hereVehicleDomMarker = null;
     var isProgrammaticCameraMove = false;
     var lastAutoZoomBucket = null;
-    var resizeListenerBound = false;
+
     // Demo Canvas fallback state
     const demoState = {
       panX: 0,
@@ -646,13 +602,9 @@
     let lastFrameTime = null;
     const BASE_PCT_PER_SECOND = 11.5;
 
-    // Web Audio ambient travel synth state
-    let audioCtx = null;
-    let musicGain = null;
-    let musicIntervalId = null;
+    // MP3 & Web Audio music state
+    let mp3Audio = null;
     let isMusicPlaying = false;
-    let noteStep = 0;
-    const ROUTE_SCALE_NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
 
     /**
      * Escapes HTML special characters for safe template insertion.
@@ -705,70 +657,80 @@
     }
 
     /**
-     * Initializes Web Audio API ambient travel notes.
+     * Initializes the HTMLAudioElement for the route MP3 track.
      */
-    function initAmbientMusicEngine() {
-      if (audioCtx) return;
-      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextCtor) return;
-      audioCtx = new AudioContextCtor();
-      musicGain = audioCtx.createGain();
-      musicGain.gain.setValueAtTime(0.055, audioCtx.currentTime);
-      musicGain.connect(audioCtx.destination);
+    function initRouteMusicPlayer() {
+      if (mp3Audio) return mp3Audio;
+      mp3Audio = new Audio(ROUTE_MUSIC_URL);
+      mp3Audio.loop = true;
+      mp3Audio.preload = 'auto';
+      mp3Audio.volume = 0.65;
+
+      mp3Audio.addEventListener('play', () => {
+        isMusicPlaying = true;
+        updateMusicButtonUI();
+      });
+
+      mp3Audio.addEventListener('pause', () => {
+        isMusicPlaying = false;
+        updateMusicButtonUI();
+      });
+
+      mp3Audio.addEventListener('ended', () => {
+        if (!mp3Audio.loop) {
+          isMusicPlaying = false;
+          updateMusicButtonUI();
+        }
+      });
+
+      return mp3Audio;
     }
 
-    function playAmbientStepNote() {
-      if (!audioCtx || !musicGain || !isMusicPlaying) return;
-      try {
-        const now = audioCtx.currentTime;
-        const freq = ROUTE_SCALE_NOTES[noteStep % ROUTE_SCALE_NOTES.length];
-        noteStep += 1;
-
-        const osc = audioCtx.createOscillator();
-        const env = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-
-        env.gain.setValueAtTime(0.0001, now);
-        env.gain.exponentialRampToValueAtTime(0.075, now + 0.08);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
-
-        osc.connect(env);
-        env.connect(musicGain);
-        osc.start(now);
-        osc.stop(now + 1.1);
-      } catch (err) {
-        // Ignore audio scheduling errors before user interaction
-      }
-    }
-
+    /**
+     * Starts playing TakeItEasyMBB.mp3.
+     */
     function startMusicPlayback() {
       try {
-        initAmbientMusicEngine();
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume();
+        const audio = initRouteMusicPlayer();
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              isMusicPlaying = true;
+              updateMusicButtonUI();
+            })
+            .catch(() => {
+              // Autoplay or network blocked; keep UI accurate
+              updateMusicButtonUI();
+            });
+        } else {
+          isMusicPlaying = true;
+          updateMusicButtonUI();
         }
-        isMusicPlaying = true;
-        if (musicIntervalId === null) {
-          playAmbientStepNote();
-          musicIntervalId = window.setInterval(playAmbientStepNote, 920);
-        }
-        updateMusicButtonUI();
       } catch (err) {
         isMusicPlaying = false;
         updateMusicButtonUI();
       }
     }
 
+    /**
+     * Pauses TakeItEasyMBB.mp3 playback.
+     */
     function stopMusicPlayback() {
-      isMusicPlaying = false;
-      if (musicIntervalId !== null) {
-        clearInterval(musicIntervalId);
-        musicIntervalId = null;
+      try {
+        if (mp3Audio) {
+          mp3Audio.pause();
+        }
+      } catch (err) {
+        // Ignore pause errors
       }
+      isMusicPlaying = false;
       updateMusicButtonUI();
     }
 
+    /**
+     * Toggles TakeItEasyMBB.mp3 playback manually from the Music button.
+     */
     function toggleMusicPlayback() {
       if (isMusicPlaying) {
         stopMusicPlayback();
@@ -787,7 +749,7 @@
         btn.className =
           'px-2 py-1 rounded-lg bg-pine/25 text-pine border border-pine/50 font-mono text-[10px] sm:text-xs hover:bg-pine/35 transition cursor-pointer flex items-center gap-1';
         if (icon) icon.textContent = '♫';
-        if (label) label.textContent = 'Music On';
+        if (label) label.textContent = 'Playing';
       } else {
         btn.className =
           'px-2 py-1 rounded-lg bg-white/8 text-bone border border-white/12 font-mono text-[10px] sm:text-xs hover:bg-white/15 transition cursor-pointer flex items-center gap-1';
@@ -820,11 +782,10 @@
           name,
           zhName,
           fullLabel,
-          legNote: `Stop ${idx + 1}: ${fullLabel}`
+          legNote: idx === 0 ? `Origin: ${fullLabel}` : `Leg ${idx} → ${name}`
         };
       });
 
-      // Recompute clean sequential legNotes now that all stops exist
       stops.forEach((stop, idx) => {
         if (idx === 0) {
           stop.legNote = `Origin: ${stop.fullLabel}`;
@@ -970,7 +931,6 @@
       }
       drawnCoords.push([lat, lng]);
 
-      // Ensure at least two distinct points for HERE Polyline geometry safety
       if (drawnCoords.length < 2) {
         drawnCoords.push([lat + 0.0001, lng + 0.0001]);
       }
@@ -1137,6 +1097,10 @@
         })
         .join('');
 
+      const playIconSvg = state.isPlaying
+        ? `<svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`
+        : `<svg class="w-3.5 h-3.5 fill-current translate-x-[0.5px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>`;
+
       card.innerHTML = `
         <div class="flex flex-col gap-2.5">
           <!-- Top Row: Route Title + Action Buttons -->
@@ -1166,11 +1130,11 @@
                 type="button"
                 id="music-toggle-btn"
                 onclick="toggleMusicPlayback()"
-                title="Toggle ambient music"
+                title="Toggle TakeItEasyMBB.mp3"
                 class="px-2 py-1 rounded-lg border font-mono text-[10px] sm:text-xs transition cursor-pointer flex items-center gap-1 ${musicCls}"
               >
                 <span id="music-icon" aria-hidden="true">${isMusicPlaying ? '♫' : '♪'}</span>
-                <span id="music-label" class="hidden sm:inline">${isMusicPlaying ? 'Music On' : 'Music'}</span>
+                <span id="music-label" class="hidden sm:inline">${isMusicPlaying ? 'Playing' : 'Music'}</span>
               </button>
 
               <button
@@ -1203,17 +1167,20 @@
           <div class="flex items-center gap-2">
             <button
               type="button"
+              id="play-route-btn"
               onclick="togglePlayPause()"
-              aria-label="${state.isPlaying ? 'Pause route drawing' : 'Play route drawing'}"
-              class="px-3 py-1.5 rounded-xl bg-ember hover:bg-ember/90 text-white font-mono text-xs font-semibold transition cursor-pointer shrink-0 shadow-sm"
+              aria-label="${state.isPlaying ? 'Pause route and music' : 'Play route and music'}"
+              title="${state.isPlaying ? 'Pause' : 'Play'}"
+              class="w-9 h-8 rounded-xl bg-ember hover:bg-ember/90 text-white font-mono text-xs font-semibold transition cursor-pointer shrink-0 shadow-sm flex items-center justify-center"
             >
-              ${state.isPlaying ? 'Pause' : 'Draw'}
+              ${playIconSvg}
             </button>
 
             <button
               type="button"
               onclick="replayRoute()"
               title="Replay route from start"
+              aria-label="Replay route from start"
               class="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-bone border border-white/12 font-mono text-xs transition cursor-pointer shrink-0"
             >
               ↺
@@ -1279,7 +1246,7 @@
       if (state.engineMode === 'here' && hereMap) {
         rebuildHereRouteOverlay(getSelectedRoute());
         fitMapToActiveRoute(false);
-        updateHereMotion();
+        updateHereMotion(getSelectedRoute(), sampleRouteAtProgress(getSelectedRoute(), state.progressPct));
       } else {
         resetDemoCameraToRoute(getSelectedRoute());
         renderDemoCanvas();
@@ -1327,11 +1294,10 @@
     function togglePlayPause() {
       if (state.isPlaying) {
         stopAnimation();
+        stopMusicPlayback();
       } else {
         startAnimation();
-        if (!isMusicPlaying) {
-          startMusicPlayback();
-        }
+        startMusicPlayback();
       }
     }
 
@@ -1348,9 +1314,7 @@
       }
       renderTripOverlay();
       startAnimation();
-      if (!isMusicPlaying) {
-        startMusicPlayback();
-      }
+      startMusicPlayback();
     }
 
     function startAnimation() {
@@ -1359,10 +1323,6 @@
       }
       state.isPlaying = true;
       lastFrameTime = performance.now();
-      lastAutoZoomBucket = null;
-      if (state.autoZoom) {
-        applyAutoZoomForCurrentProgress(true);
-      }
       renderTripOverlay();
 
       const tick = (now) => {
@@ -1376,7 +1336,6 @@
           state.progressPct = 100;
           state.isPlaying = false;
           updateMotionOnActiveEngine();
-          // Zoom out smoothly to show the full completed route
           fitMapToActiveRoute(true);
           renderTripOverlay();
           stopAnimationLoopOnly();
@@ -1407,7 +1366,6 @@
       state.isPlaying = false;
       stopAnimationLoopOnly();
       if (state.autoZoom) {
-        // Zoom out to frame the full route when paused
         fitMapToActiveRoute(true);
       }
       renderTripOverlay();
@@ -1479,7 +1437,6 @@
     function rebuildHereRouteOverlay(route) {
       if (!hereMap) return;
 
-      // Remove old route lines and pin markers
       if (Array.isArray(hereRouteLines) && hereRouteLines.length > 0) {
         hereMap.removeObjects(hereRouteLines);
         hereRouteLines = [];
@@ -1489,7 +1446,6 @@
         hereLocationPinMarkers = [];
       }
 
-      // Base full route guide line (subtle dashed outline)
       const fullLineString = createHereLineString(route.stops.map((s) => [s.lat, s.lng]));
       const guideLine = new H.map.Polyline(fullLineString, {
         style: new H.map.SpatialStyle({
@@ -1499,7 +1455,6 @@
         })
       });
 
-      // Progressive active drawn line (starts with 2-point minimum geometry)
       const initialSample = sampleRouteAtProgress(route, state.progressPct);
       const progressLineString = createHereLineString(initialSample.drawnCoords);
       hereProgressLine = new H.map.Polyline(progressLineString, {
@@ -1512,19 +1467,16 @@
       hereRouteLines = [guideLine, hereProgressLine];
       hereMap.addObjects(hereRouteLines);
 
-      // Pin every actual location in the route dataset
       const sample = sampleRouteAtProgress(route, state.progressPct);
       hereLocationPinMarkers = route.stops.map((stop, idx) => {
         const isActive = idx === sample.stopIndex;
         const isVisited = idx < sample.stopIndex;
         const domIcon = new H.map.DomIcon(createHerePinElement(stop, idx, isActive, isVisited));
-        const marker = new H.map.DomMarker({ lat: stop.lat, lng: stop.lng }, { icon: domIcon });
-        return marker;
+        return new H.map.DomMarker({ lat: stop.lat, lng: stop.lng }, { icon: domIcon });
       });
 
       hereMap.addObjects(hereLocationPinMarkers);
 
-      // Ensure traveler marker sits above pins
       if (!hereVehicleDomMarker) {
         const travelerIcon = new H.map.DomIcon(`
           <div class="here-traveler-marker">
@@ -1638,46 +1590,33 @@
         try {
           const vm = hereMap.getViewModel();
           const currentLookAt = vm.getLookAtData();
-          const currentZoom = currentLookAt && Number.isFinite(currentLookAt.zoom) ? currentLookAt.zoom : 7;
+          const baseZoom = currentLookAt && Number.isFinite(currentLookAt.zoom) ? currentLookAt.zoom : 7;
 
-          // Zoom in while mid-route, then ease back out near 90-100% completion
           const completionEase =
             state.progressPct > 88 ? Math.max(0, (100 - state.progressPct) / 12) : 1;
-          const activeZoomTarget = Math.min(11.5, Math.max(5.5, 7.6 * completionEase + 4.8 * (1 - completionEase)));
-          const zoomBucket = Math.round(activeZoomTarget * 2) / 2;
+          const targetZoom = Math.min(13.5, Math.max(4.5, baseZoom + 1.4 * completionEase));
+          const zoomBucket = Math.round(targetZoom * 2) / 2;
 
-          if (force || zoomBucket !== lastAutoZoomBucket) {
+          if (force || zoomBucket !== lastAutoZoomBucket || state.isPlaying) {
             lastAutoZoomBucket = zoomBucket;
             isProgrammaticCameraMove = true;
             vm.setLookAtData(
               {
                 position: { lat: sample.lat, lng: sample.lng, alt: 0 },
-                zoom: state.isPlaying ? activeZoomTarget : currentZoom
+                zoom: state.isPlaying
+                  ? Math.max(baseZoom, 8.2 * completionEase + 4.2 * (1 - completionEase))
+                  : baseZoom
               },
-              true
+              !force
             );
             window.setTimeout(() => {
               isProgrammaticCameraMove = false;
-            }, 300);
-          } else if (state.isPlaying) {
-            // Smoothly pan along the drawn line without compounding zoom on every frame
-            isProgrammaticCameraMove = true;
-            vm.setLookAtData(
-              {
-                position: { lat: sample.lat, lng: sample.lng, alt: 0 },
-                zoom: currentZoom
-              },
-              false
-            );
-            window.setTimeout(() => {
-              isProgrammaticCameraMove = false;
-            }, 120);
+            }, 250);
           }
         } catch (err) {
           // Ignore camera update errors during transitions
         }
       } else {
-        // Demo canvas auto zoom in/out around active traveler
         const completionEase =
           state.progressPct > 88 ? Math.max(0, (100 - state.progressPct) / 12) : 1;
         const desiredZoom = state.isPlaying ? 1 + 1.15 * completionEase : 1;
@@ -1779,26 +1718,12 @@
         hereBehavior = new H.mapevents.Behavior(new H.mapevents.MapEvents(hereMap));
         hereUi = H.ui.UI.createDefault(hereMap, hereDefaultLayers);
 
-        // Disable auto-zoom if the user manually pans/zooms
         hereMap.addEventListener('mapviewchangeend', () => {
           if (!isProgrammaticCameraMove && state.isPlaying && state.autoZoom) {
             state.autoZoom = false;
             renderTripOverlay();
           }
         });
-
-        if (!resizeListenerBound) {
-          resizeListenerBound = true;
-          window.addEventListener('resize', () => {
-            if (hereMap) {
-              hereMap.getViewPort().resize();
-            }
-            if (state.engineMode === 'demo') {
-              resizeDemoCanvas();
-              renderDemoCanvas();
-            }
-          });
-        }
 
         state.engineMode = 'here';
         setMapLayer(state.selectedLayer);
@@ -1881,7 +1806,6 @@
       const route = getSelectedRoute();
       const stops = route.stops || [];
 
-      // Layer background theme
       if (state.selectedLayer === 'satellite') {
         ctx.fillStyle = '#0B1324';
       } else if (state.selectedLayer === 'terrain') {
@@ -1891,17 +1815,16 @@
       }
       ctx.fillRect(0, 0, width, height);
 
-      // Subtle coordinate grid
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
       ctx.lineWidth = 1;
       const step = 48;
-      for (let x = (demoState.panX % step + step) % step; x < width; x += step) {
+      for (let x = ((demoState.panX % step) + step) % step; x < width; x += step) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, height);
         ctx.stroke();
       }
-      for (let y = (demoState.panY % step + step) % step; y < height; y += step) {
+      for (let y = ((demoState.panY % step) + step) % step; y < height; y += step) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(width, y);
@@ -1923,7 +1846,6 @@
 
       const sample = sampleRouteAtProgress(route, state.progressPct);
 
-      // Center auto-zoom around active traveler when playing
       if (state.autoZoom && state.isPlaying) {
         const boundsTemp = { minLat, maxLat, minLng, maxLng };
         const pCurrent = projectDemoCoord(sample.lat, sample.lng, boundsTemp, width, height);
@@ -1934,7 +1856,6 @@
 
       const bounds = { minLat, maxLat, minLng, maxLng };
 
-      // Full route dashed guide
       ctx.save();
       ctx.beginPath();
       stops.forEach((s, i) => {
@@ -1948,7 +1869,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // Drawn route progress line
       ctx.save();
       ctx.beginPath();
       sample.drawnCoords.forEach((pair, i) => {
@@ -1963,7 +1883,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // Pinned stops & labels
       stops.forEach((stop, idx) => {
         const pt = projectDemoCoord(stop.lat, stop.lng, bounds, width, height);
         const isActive = idx === sample.stopIndex;
@@ -1982,7 +1901,6 @@
         ctx.fillText(`${idx + 1}. ${stop.name}`, pt.x + 8, pt.y - 6);
       });
 
-      // Traveler marker
       const travelerPt = projectDemoCoord(sample.lat, sample.lng, bounds, width, height);
       ctx.beginPath();
       ctx.arc(travelerPt.x, travelerPt.y, 13, 0, Math.PI * 2);
@@ -2044,6 +1962,16 @@
       );
     }
 
+    window.addEventListener('resize', () => {
+      if (hereMap) {
+        hereMap.getViewPort().resize();
+      }
+      if (state.engineMode === 'demo') {
+        resizeDemoCanvas();
+        renderDemoCanvas();
+      }
+    });
+
     /**
      * Bootstraps the application on DOMContentLoaded.
      */
@@ -2051,6 +1979,7 @@
       renderYearFilters();
       renderLayerSwitcher();
       bindDemoCanvasEvents();
+      initRouteMusicPlayer();
 
       await loadRouteDataset(state.selectedRouteId);
       renderRouteStrip();
