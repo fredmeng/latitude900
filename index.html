@@ -314,6 +314,7 @@
      * onto window.DM_TRAVEL_DATASETS.
      */
     const DATASET_FILES = {
+      'nsw-qld-east-coast-loop-2027': './dataset/2027_nsw_qld_east_coast_loop.js',
       'sydney-to-melbourne-2026': './dataset/2026_sydney_to_melbourne.js',
       'tasmania-2025': './dataset/2025_tasmania.js',
       'sydney-to-armidale-2025': './dataset/2025_sydney_to_armidale.js',
@@ -329,13 +330,41 @@
      * immediately runnable even if an external ./dataset/*.js file fails to load.
      */
     const FALLBACK_DATASETS = {
+      'nsw-qld-east-coast-loop-2027': {
+        id: 'nsw-qld-east-coast-loop-2027',
+        year: '2027',
+        filterGroup: '2027',
+        shortLabel: 'Croydon ↔ Bundaberg',
+        corridor: 'East Coast & Tablelands Loop · NSW & QLD',
+        url: 'https://latitude900.com',
+        meta: {
+          title: 'Road Trip: East Coast Loop (2027)',
+          description: 'A scenic coastal and tablelands drive from Sydney\'s Croydon across New South Wales and Queensland.'
+        },
+        coords: [
+          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
+          [-32.0094, 151.9603, 'Gloucester 格洛斯特'],
+          [-30.5002, 151.5568, 'Saumarez Ponds 索馬雷斯龐茲'],
+          [-30.4000, 152.3500, 'Ebor 埃博'],
+          [-30.4527, 152.8887, 'Bellingen 貝林根'],
+          [-28.2190, 152.0344, 'Warwick 沃里克'],
+          [-26.5136, 152.0316, 'Sandy Ridges 桑迪里奇斯'],
+          [-24.8662, 152.3479, 'Bundaberg 班達伯格'],
+          [-26.3846, 153.0867, 'Noosa Beach 努沙海灘'],
+          [-27.4698, 153.0251, 'Brisbane 布里斯本'],
+          [-28.0000, 153.4166, 'Surfers Paradise 衝浪者天堂'],
+          [-29.4378, 153.3603, 'Yamba 揚巴'],
+          [-32.1750, 152.5070, 'Forster 福斯特'],
+          [-33.8804, 151.1155, 'Croydon 克羅伊登']
+        ]
+      },
       'sydney-to-melbourne-2026': {
         id: 'sydney-to-melbourne-2026',
         year: '2026',
         filterGroup: '2026',
         shortLabel: 'Sydney ↔ Melbourne',
         corridor: 'Coastal & Inland Loop · NSW & VIC',
-        url: 'https://latitude900.com/dm/',
+        url: 'https://latitude900.com',
         meta: {
           title: 'Road Trip: Sydney to Melbourne (2026)',
           description: "A scenic coastal and inland drive through Australia's New South Wales and Victoria."
@@ -362,7 +391,7 @@
         filterGroup: '2025',
         shortLabel: 'Tasmania Loop',
         corridor: 'Island Circuit · Tasmania',
-        url: 'https://latitude900.com/dm/',
+        url: 'https://latitude900.com',
         meta: {
           title: 'Road Trip: Tasmania (2025)',
           description: 'Embark on the ultimate Tasmanian road trip.'
@@ -399,7 +428,7 @@
         filterGroup: '2025',
         shortLabel: 'Sydney ↔ Armidale',
         corridor: 'New England Tablelands Loop · NSW',
-        url: 'https://latitude900.com/dm/',
+        url: 'https://latitude900.com',
         meta: {
           title: 'Road Trip: Sydney to Armidale (2025)',
           description: "A drive through Australia's highest city - Armidale."
@@ -426,7 +455,7 @@
         filterGroup: '2024',
         shortLabel: 'Sydney ↔ Lightning Ridge',
         corridor: 'Black Opal Plains Loop · NSW',
-        url: 'https://latitude900.com/dm/',
+        url: 'https://latitude900.com',
         meta: {
           title: 'Road Trip: Sydney to Lightning Ridge (2024)',
           description: 'Lightning Ridge: Discover the Black Opal Capital of Australia'
@@ -450,7 +479,7 @@
         filterGroup: '2023',
         shortLabel: 'Sydney ↔ South Coast',
         corridor: 'South Coast Loop · NSW',
-        url: 'https://latitude900.com/dm/',
+        url: 'https://latitude900.com',
         meta: {
           title: "Road Trip: Sydney to  NSW's South Coast (2023)",
           description: "A drive through NSW's South Coast."
@@ -479,7 +508,7 @@
         filterGroup: '2023',
         shortLabel: 'Sydney ↔ Broken Hill',
         corridor: 'Far West Outback Loop · NSW',
-        url: 'https://latitude900.com/dm/',
+        url: 'https://latitude900.com',
         meta: {
           title: 'Road Trip: Sydney to Broken Hill (2023)',
           description: "A drive through NSW's outback."
@@ -535,7 +564,7 @@
         filterGroup: '2007',
         shortLabel: 'Taiwan (2007)',
         corridor: 'Island Cycling Expedition · Taiwan',
-        url: 'https://latitude900.com/dm/',
+        url: 'https://latitude900.com',
         meta: {
           title: 'Cycling around Taiwan (2007)',
           description: "Revisit Fred's legendary 1,000 kilometre bicycle expedition. The entire journey took him 12 days."
@@ -558,7 +587,7 @@
       }
     };
 
-    const YEAR_FILTERS = ['2026', '2025', '2024', '2023', '2016', '2007'];
+    const YEAR_FILTERS = ['2027', '2026', '2025', '2024', '2023', '2016', '2007'];
 
     const MAP_LAYERS = [
       { id: 'normal', label: 'Map' },
@@ -845,7 +874,7 @@
         filterGroup: String(source.filterGroup || source.year || fallback.filterGroup),
         shortLabel: source.shortLabel || fallback.shortLabel,
         corridor: source.corridor || fallback.corridor,
-        url: source.url || fallback.url || 'https://latitude900.com/dm/',
+        url: source.url || fallback.url || 'https://latitude900.com',
         title: source.meta?.title || fallback.meta.title,
         description: source.meta?.description || fallback.meta.description,
         coords: rawCoords,
