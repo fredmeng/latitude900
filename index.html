@@ -357,11 +357,11 @@
     <!-- HERE Maps v3.2 Mount Target -->
     <div id="here-map" class="w-full h-full"></div>
 
-    <!-- Fallback Interactive Canvas (used if HERE API key is invalid/placeholder or offline) -->
+    <!-- Interactive Canvas -->
     <canvas
       id="demo-map-canvas"
       class="hidden w-full h-full cursor-grab active:cursor-grabbing"
-      aria-label="Interactive travel route canvas fallback"
+      aria-label="Interactive travel route canvas"
     ></canvas>
 
     <!-- Subtle Vignette Overlay for HUD Readability -->
@@ -474,8 +474,6 @@
   <script>
     /**
      * Hardcoded HERE Maps API key.
-     * Note: If a placeholder or invalid key is used, the app automatically falls back
-     * to the interactive Demo Canvas so route drawing, pins, scrubbing, and audio still work.
      */
     const HERE_API_KEY = 'xmUrRISAzXV0EeVzZx-8ONYQyv9ZO7vMLI7Iqs7Wdrc';
 
@@ -494,268 +492,6 @@
       'sydney-to-broken-hill-2023': './dataset/2023_sydney_to_broken_hill.js',
       'around-the-world-2016': './dataset/2016_around_the_world.js',
       'cycling-around-taiwan-2007': './dataset/2007_cycling_around_taiwan.js'
-    };
-
-    /**
-     * Built-in fallback metadata and coordinates per route so the app remains
-     * immediately runnable even if an external ./dataset/*.js file fails to load.
-     */
-    const FALLBACK_DATASETS = {
-      'nsw-qld-east-coast-loop-2027': {
-        id: 'nsw-qld-east-coast-loop-2027',
-        year: '2027',
-        filterGroup: '2027',
-        shortLabel: 'Croydon ↔ Bundaberg',
-        corridor: 'East Coast & Tablelands Loop · NSW & QLD',
-        url: 'https://latitude900.com',
-        meta: {
-          title: 'Road Trip: East Coast Loop (2027)',
-          description: 'A scenic coastal and tablelands drive from Sydney\'s Croydon across New South Wales and Queensland.'
-        },
-        coords: [
-          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
-          [-32.0094, 151.9603, 'Gloucester 格洛斯特'],
-          [-30.5002, 151.5568, 'Saumarez Ponds 索馬雷斯龐茲'],
-          [-30.4000, 152.3500, 'Ebor 埃博'],
-          [-30.4527, 152.8887, 'Bellingen 貝林根'],
-          [-28.2190, 152.0344, 'Warwick 沃里克'],
-          [-26.5136, 152.0316, 'Sandy Ridges 桑迪里奇斯'],
-          [-24.8662, 152.3479, 'Bundaberg 班達伯格'],
-          [-26.3846, 153.0867, 'Noosa Beach 努沙海灘'],
-          [-27.4698, 153.0251, 'Brisbane 布里斯本'],
-          [-28.0000, 153.4166, 'Surfers Paradise 衝浪者天堂'],
-          [-29.4378, 153.3603, 'Yamba 揚巴'],
-          [-32.1750, 152.5070, 'Forster 福斯特'],
-          [-33.8804, 151.1155, 'Croydon 克羅伊登']
-        ]
-      },
-      'sydney-to-melbourne-2026': {
-        id: 'sydney-to-melbourne-2026',
-        year: '2026',
-        filterGroup: '2026',
-        shortLabel: 'Sydney ↔ Melbourne',
-        corridor: 'Coastal & Inland Loop · NSW & VIC',
-        url: 'https://latitude900.com',
-        meta: {
-          title: 'Road Trip: Sydney to Melbourne (2026)',
-          description: "A scenic coastal and inland drive through Australia's New South Wales and Victoria."
-        },
-        coords: [
-          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
-          [-37.0628, 149.9044, 'Eden 伊登'],
-          [-37.8767, 147.9800, 'Lakes Entrance 萊克斯恩特倫斯'],
-          [-38.6947, 146.4528, 'Port Welshpool 威爾士浦港'],
-          [-37.8136, 144.9631, 'Melbourne 墨爾本'],
-          [-38.14667, 144.36869, 'Geelong 吉朗'],
-          [-38.66212, 143.10466, '12 Apostles 十二門徒岩'],
-          [-38.3828, 142.4844, 'Warrnambool 沃納姆堡'],
-          [-37.5622, 143.8503, 'Ballarat 巴拉瑞特'],
-          [-36.7570, 144.2794, 'Bendigo 本迪戈'],
-          [-36.1306, 144.7508, 'Echuca 伊丘卡'],
-          [-35.1089, 147.3598, 'Wagga Wagga 沃加沃加'],
-          [-33.8804, 151.1155, 'Croydon 克羅伊登']
-        ]
-      },
-      'tasmania-2025': {
-        id: 'tasmania-2025',
-        year: '2025',
-        filterGroup: '2025',
-        shortLabel: 'Tasmania Loop',
-        corridor: 'Island Circuit · Tasmania',
-        url: 'https://latitude900.com',
-        meta: {
-          title: 'Road Trip: Tasmania (2025)',
-          description: 'Embark on the ultimate Tasmanian road trip.'
-        },
-        coords: [
-          [-41.4333, 147.1167, 'Launceston 朗塞斯頓'],
-          [-41.3833, 146.3333, 'Sheffield 謝菲爾德'],
-          [-41.1167, 146.0667, 'Penguin 企鵝鎮'],
-          [-40.9833, 145.7167, 'Wynyard 溫亞德'],
-          [-40.7667, 145.3000, 'Stanley 史丹利'],
-          [-40.8500, 145.1167, 'Smithton 史密斯頓'],
-          [-40.9333, 144.6833, 'Marrawah 瑪拉瓦'],
-          [-41.0500, 144.6667, 'Arthur River 亞瑟河'],
-          [-41.6833, 145.9167, 'Cradle Mountain 搖籃山'],
-          [-42.0833, 145.5500, 'Queenstown 皇后鎮'],
-          [-42.1333, 146.2167, 'Derwent Bridge 德文特橋'],
-          [-42.7833, 147.0667, 'New Norfolk 新諾福克'],
-          [-42.8821, 147.3272, 'Hobart 荷巴特'],
-          [-42.7333, 147.4333, 'Richmond 里奇蒙'],
-          [-42.1167, 148.2833, 'Coles Bay 寇斯灣'],
-          [-41.3333, 148.2500, 'St Helens 聖海倫斯'],
-          [-41.2500, 148.2833, 'Binalong Bay 賓納隆灣'],
-          [-41.2917, 147.9167, 'Pub in the Paddock 圍場酒吧'],
-          [-41.2167, 147.8000, 'Derby 德比'],
-          [-41.5950, 147.1220, 'Longford 朗福德'],
-          [-41.9280, 147.4940, 'Campbell Town 坎貝爾鎮'],
-          [-42.0300, 147.4930, 'Ross 羅斯'],
-          [-41.4333, 147.1167, 'Launceston 朗塞斯頓']
-        ]
-      },
-      'sydney-to-armidale-2025': {
-        id: 'sydney-to-armidale-2025',
-        year: '2025',
-        filterGroup: '2025',
-        shortLabel: 'Sydney ↔ Armidale',
-        corridor: 'New England Tablelands Loop · NSW',
-        url: 'https://latitude900.com',
-        meta: {
-          title: 'Road Trip: Sydney to Armidale (2025)',
-          description: "A drive through Australia's highest city - Armidale."
-        },
-        coords: [
-          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
-          [-32.6333, 151.6167, 'Paterson 帕特森'],
-          [-32.5333, 151.5167, 'Vacy 瓦西'],
-          [-32.4833, 151.7167, 'Wirragulla 威拉古拉'],
-          [-32.40247, 151.75193, 'Dungog 丹戈格'],
-          [-32.4333, 151.5167, 'East Gresford 東格雷斯福德'],
-          [-31.0833, 150.9167, 'Tamworth 塔姆沃思'],
-          [-30.5167, 151.6667, 'Armidale 阿米代爾'],
-          [-30.6500, 151.5000, 'Uralla 尤拉拉'],
-          [-30.9833, 151.6000, 'Walcha 沃爾恰'],
-          [-32.3833, 150.6833, 'Denman 丹曼'],
-          [-32.9333, 151.1500, 'Wollombi 沃隆比'],
-          [-33.8804, 151.1155, 'Croydon 克羅伊登']
-        ]
-      },
-      'sydney-to-lightning-ridge-2024': {
-        id: 'sydney-to-lightning-ridge-2024',
-        year: '2024',
-        filterGroup: '2024',
-        shortLabel: 'Sydney ↔ Lightning Ridge',
-        corridor: 'Black Opal Plains Loop · NSW',
-        url: 'https://latitude900.com',
-        meta: {
-          title: 'Road Trip: Sydney to Lightning Ridge (2024)',
-          description: 'Lightning Ridge: Discover the Black Opal Capital of Australia'
-        },
-        coords: [
-          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
-          [-32.5628, 151.1739, 'Singleton 辛格爾頓'],
-          [-30.9833, 150.2500, 'Gunnedah 根尼達'],
-          [-30.3333, 149.7833, 'Narrabri 納拉布賴'],
-          [-30.3321, 149.5734, 'Australia Telescope Compact Array 澳洲望遠鏡陣列'],
-          [-29.4261, 147.9786, 'Lightning Ridge 閃電嶺'],
-          [-30.94718, 148.27155, 'Coonamble 庫納姆布林'],
-          [-32.5900, 149.5800, 'Mudgee 馬奇'],
-          [-32.8500, 149.9667, 'Rylstone 萊爾斯通'],
-          [-33.8804, 151.1155, 'Croydon 克羅伊登']
-        ]
-      },
-      'sydney-to-nsw-south-coast-2023': {
-        id: 'sydney-to-nsw-south-coast-2023',
-        year: '2023',
-        filterGroup: '2023',
-        shortLabel: 'Sydney ↔ South Coast',
-        corridor: 'South Coast Loop · NSW',
-        url: 'https://latitude900.com',
-        meta: {
-          title: "Road Trip: Sydney to  NSW's South Coast (2023)",
-          description: "A drive through NSW's South Coast."
-        },
-        coords: [
-          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
-          [-34.7744, 150.6972, 'Berry 貝里'],
-          [-34.8722, 150.6033, 'Nowra 諾拉'],
-          [-35.7081, 150.1744, 'Batemans Bay 貝特曼斯灣'],
-          [-36.0911, 150.0594, 'Bodalla 博達拉'],
-          [-36.2167, 150.1333, 'Narooma 納魯馬'],
-          [-36.3294, 150.0786, 'Central Tilba 中央蒂爾巴'],
-          [-36.6711, 149.8417, 'Bega 貝加'],
-          [-36.7333, 149.9833, 'Tothra 塔斯拉'],
-          [-36.3667, 150.0667, 'Wallaga Lake 瓦拉加湖'],
-          [-35.9108, 150.0825, 'Moruya 莫魯亞'],
-          [-35.3833, 150.4500, 'Burrill Lake 伯里爾湖'],
-          [-35.3561, 150.4731, 'Ulladulla 烏拉杜拉'],
-          [-35.3214, 150.4361, 'Milton 米爾頓'],
-          [-33.8804, 151.1155, 'Croydon 克羅伊登']
-        ]
-      },
-      'sydney-to-broken-hill-2023': {
-        id: 'sydney-to-broken-hill-2023',
-        year: '2023',
-        filterGroup: '2023',
-        shortLabel: 'Sydney ↔ Broken Hill',
-        corridor: 'Far West Outback Loop · NSW',
-        url: 'https://latitude900.com',
-        meta: {
-          title: 'Road Trip: Sydney to Broken Hill (2023)',
-          description: "A drive through NSW's outback."
-        },
-        coords: [
-          [-33.8804, 151.1155, 'Croydon 克羅伊登'],
-          [-34.5075, 150.3329, 'Berrima 貝里馬'],
-          [-35.0658, 148.1078, 'Gundagai 岡德蓋'],
-          [-34.8160, 147.1960, 'Coolamon 庫拉蒙'],
-          [-34.2900, 146.0400, 'Griffith 格里菲斯'],
-          [-33.4852, 145.5328, 'Hillston 希爾斯頓'],
-          [-32.9000, 144.3000, 'Ivanhoe 艾凡赫'],
-          [-31.9500, 141.4333, 'Broken Hill 布羅肯希爾'],
-          [-31.78925, 141.16366, 'Silverton 錫爾弗敦'],
-          [-31.5569, 143.3792, 'Wilcannia 威爾坎尼亞'],
-          [-31.4997, 145.8319, 'Cobar 科巴'],
-          [-31.5625, 147.1924, 'Nyngan 尼根'],
-          [-32.5667, 148.2333, 'Tomingley 托明格里'],
-          [-33.2833, 149.1000, 'Orange 奧蘭治'],
-          [-33.8804, 151.1155, 'Croydon 克羅伊登']
-        ]
-      },
-      'around-the-world-2016': {
-        id: 'around-the-world-2016',
-        year: '2016',
-        filterGroup: '2016',
-        shortLabel: 'World (2016)',
-        corridor: 'Global Expedition · Multi-Continent',
-        url: 'https://latitude900.com/',
-        meta: {
-          title: 'Around the World Expedition (2016)',
-          description: 'Multi-continent overland and global expedition across Asia, Central Asia, the Caucasus, Middle East, Africa, South & Central America, Europe, and the Arctic.'
-        },
-        coords: [
-          [-33.8674869, 151.2069902, 'Sydney 雪梨'],
-          [1.352083, 103.819836, 'Singapore 新加坡'],
-          [25.0329636, 121.5654268, 'Taipei 台北'],
-          [43.2220146, 76.8512485, 'Almaty 阿拉木圖'],
-          [41.7151377, 44.827096, 'Tbilisi 第比利斯'],
-          [25.2048493, 55.2707828, 'Dubai 杜拜'],
-          [-1.2920659, 36.8219462, 'Nairobi 奈洛比'],
-          [-33.9248685, 18.4240553, 'Cape Town 開普敦'],
-          [-34.6036844, -58.3815591, 'Buenos Aires 布宜諾斯艾利斯'],
-          [-13.1631412, -72.5449629, 'Machu Picchu 馬丘比丘'],
-          [19.4326077, -99.133208, 'Mexico City 墨西哥城'],
-          [52.2296756, 21.0122287, 'Warsaw 華沙'],
-          [51.5073509, -0.127758299999982, 'London 倫敦']
-        ]
-      },
-      'cycling-around-taiwan-2007': {
-        id: 'cycling-around-taiwan-2007',
-        year: '2007',
-        filterGroup: '2007',
-        shortLabel: 'Taiwan (2007)',
-        corridor: 'Island Cycling Expedition · Taiwan',
-        url: 'https://latitude900.com',
-        meta: {
-          title: 'Cycling around Taiwan (2007)',
-          description: "Revisit Fred's legendary 1,000 kilometre bicycle expedition. The entire journey took him 12 days."
-        },
-        coords: [
-          [25.05328, 121.52216, 'Taipei 台北'],
-          [24.93642, 121.71194, 'Pinglin 坪林'],
-          [24.59289, 121.85239, 'Suao 蘇澳'],
-          [24.30123, 121.75103, 'He Ping 和平'],
-          [23.99418, 121.60244, 'Hualien 花蓮'],
-          [23.10586, 121.36055, 'Chenggong 成功'],
-          [22.69233, 121.01802, 'Zhiben 知本'],
-          [22.18151, 120.69035, 'Feng Gang 楓港'],
-          [22.63109, 120.35769, 'Fongshan 高雄鳳山'],
-          [23.29969, 120.30089, 'Sinying 台南新營'],
-          [24.07598, 120.56285, 'Changhua 彰化'],
-          [24.78477, 120.95603, 'Hsinchu 新竹'],
-          [25.0531485, 121.5229978, 'Taipei 台北']
-        ]
-      }
     };
 
     const YEAR_FILTERS = ['2027', '2026', '2025', '2024', '2023', '2016', '2007'];
@@ -799,7 +535,7 @@
     var isProgrammaticCameraMove = false;
     var lastAutoZoomBucket = null;
 
-    // Demo Canvas fallback state
+    // Demo Canvas state
     const demoState = {
       panX: 0,
       panY: 0,
@@ -1086,11 +822,8 @@
     }
 
     function normalizeRouteRecord(routeId, rawDataset) {
-      const fallback = FALLBACK_DATASETS[routeId];
-      const source = rawDataset || fallback;
-      const rawCoords = Array.isArray(source.coords) && source.coords.length >= 2
-        ? source.coords
-        : fallback.coords;
+      const source = rawDataset || {};
+      const rawCoords = Array.isArray(source.coords) ? source.coords : [];
 
       const stops = rawCoords.map((item, idx) => {
         const lat = Number(item[0]);
@@ -1118,15 +851,18 @@
         }
       });
 
+      const yearStr = String(source.year || '');
+      const filterGroupStr = String(source.filterGroup || source.year || '');
+
       return {
         id: source.id || routeId,
-        year: String(source.year || fallback.year),
-        filterGroup: String(source.filterGroup || source.year || fallback.filterGroup),
-        shortLabel: source.shortLabel || fallback.shortLabel,
-        corridor: source.corridor || fallback.corridor,
-        url: source.url || fallback.url || 'https://latitude900.com',
-        title: source.meta?.title || fallback.meta.title,
-        description: source.meta?.description || fallback.meta.description,
+        year: yearStr,
+        filterGroup: filterGroupStr,
+        shortLabel: source.shortLabel || routeId,
+        corridor: source.corridor || '',
+        url: source.url || 'https://latitude900.com',
+        title: source.meta?.title || source.shortLabel || routeId,
+        description: source.meta?.description || '',
         coords: rawCoords,
         stops
       };
@@ -1141,7 +877,7 @@
 
         const scriptUrl = DATASET_FILES[routeId];
         if (!scriptUrl) {
-          const normalized = normalizeRouteRecord(routeId, null);
+          const normalized = normalizeRouteRecord(routeId, window.DM_TRAVEL_DATASETS?.[routeId]);
           state.loadedDatasets[routeId] = normalized;
           resolve(normalized);
           return;
@@ -2268,4 +2004,3 @@
 </script>
 </body>
 </html>
-```[cite: 6]
