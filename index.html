@@ -930,6 +930,11 @@
       );
     }
 
+    async function preloadAllDatasets() {
+      const ids = Object.keys(DATASET_FILES);
+      await Promise.all(ids.map((id) => loadRouteDataset(id)));
+    }
+
     function sampleRouteAtProgress(route, progressPct) {
       const stops = route.stops;
       const clampedPct = Math.max(0, Math.min(100, Number(progressPct) || 0));
@@ -1774,16 +1779,6 @@
           }
         });
 
-        window.addEventListener('resize', () => {
-          if (hereMap) {
-            hereMap.getViewPort().resize();
-          }
-          if (state.engineMode === 'demo') {
-            resizeDemoCanvas();
-            renderDemoCanvas();
-          }
-        });
-
         state.engineMode = 'here';
         setMapLayer(state.selectedLayer);
         rebuildHereRouteOverlay(route);
@@ -1981,13 +1976,23 @@
       );
     }
 
+    window.addEventListener('resize', () => {
+      if (hereMap) {
+        hereMap.getViewPort().resize();
+      }
+      if (state.engineMode === 'demo') {
+        resizeDemoCanvas();
+        renderDemoCanvas();
+      }
+    });
+
     document.addEventListener('DOMContentLoaded', async () => {
       renderYearFilters();
       renderLayerSwitcher();
       bindDemoCanvasEvents();
       bindWorldTour2016VideoControls();
 
-      await loadRouteDataset(state.selectedRouteId);
+      await preloadAllDatasets();
       renderRouteStrip();
       renderTripOverlay();
       updateMusicButtonUI();
