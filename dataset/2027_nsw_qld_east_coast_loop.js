@@ -38,8 +38,3 @@
     coords
   };
 })();
-```[cite: 8]
-
-I also exported this as `2027_east_coast.js` [file-tag: code-generated-file-06689c82-211a-4319-b5b7-f48086e05f93]. To hook it into `index.html`, add `'east-coast-loop-2027': './dataset/2027_east_coast.js'` to `DATASET_FILES`, include `'2027'` in `YEAR_FILTERS`, and add a matching fallback entry in `FALLBACK_DATASETS`[cite: 4].
-
-Would you like me to add `2027` and this route directly into `index.html` as well?
