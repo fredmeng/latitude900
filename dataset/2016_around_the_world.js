@@ -1,6 +1,6 @@
 (function registerAroundTheWorld2016() {
   const meta = {
-    title: "Around the World Expedition (2016)",
+    title: "Around the World Expedition (2016-2019)",
     description: "Multi-continent overland and global expedition across Asia, Central Asia, the Caucasus, Middle East, Africa, South & Central America, Europe, and the Arctic."
   };
 
