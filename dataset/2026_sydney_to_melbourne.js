@@ -32,7 +32,7 @@
     filterGroup: "2026",
     shortLabel: "Sydney ↔ Melbourne",
     corridor: "Coastal & Inland Loop · NSW & VIC",
-    url: "https://latitude900.com/dm/",
+    url: "https://latitude900.com",
     meta,
     coords
   };

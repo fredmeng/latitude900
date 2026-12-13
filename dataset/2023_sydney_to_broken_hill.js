@@ -29,7 +29,7 @@
     filterGroup: "2023",
     shortLabel: "Sydney ↔ Broken Hill",
     corridor: "Far West Outback Loop · NSW",
-    url: "https://latitude900.com/dm/",
+    url: "https://latitude900.com",
     meta,
     coords
   };

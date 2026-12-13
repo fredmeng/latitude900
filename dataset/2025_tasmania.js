@@ -37,7 +37,7 @@
     filterGroup: "2025",
     shortLabel: "Tasmania Loop",
     corridor: "Island Circuit · Tasmania",
-    url: "https://latitude900.com/dm/",
+    url: "https://latitude900.com",
     meta,
     coords
   };

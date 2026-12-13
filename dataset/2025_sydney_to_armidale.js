@@ -27,7 +27,7 @@
     filterGroup: "2025",
     shortLabel: "Sydney ↔ Armidale",
     corridor: "New England Tablelands Loop · NSW",
-    url: "https://latitude900.com/dm/",
+    url: "https://latitude900.com",
     meta,
     coords
   };

@@ -24,7 +24,7 @@
     filterGroup: "2024",
     shortLabel: "Sydney ↔ Lightning Ridge",
     corridor: "Black Opal Plains Loop · NSW",
-    url: "https://latitude900.com/dm/",
+    url: "https://latitude900.com",
     meta,
     coords
   };

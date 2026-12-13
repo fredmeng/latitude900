@@ -27,13 +27,13 @@
   ];
 
   window.DM_TRAVEL_DATASETS = window.DM_TRAVEL_DATASETS || {};
-  window.DM_TRAVEL_DATASETS["east-coast-loop-2027"] = {
-    id: "east-coast-loop-2027",
+  window.DM_TRAVEL_DATASETS["nsw-qld-east-coast-loop-2027"] = {
+    id: "nsw-qld-east-coast-loop-2027",
     year: "2027",
     filterGroup: "2027",
     shortLabel: "Croydon ↔ Bundaberg",
     corridor: "East Coast & Tablelands Loop · NSW & QLD",
-    url: "https://latitude900.com/dm/",
+    url: "https://latitude900.com",
     meta,
     coords
   };

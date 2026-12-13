@@ -27,7 +27,7 @@
     filterGroup: "2007",
     shortLabel: "Taiwan Cycle (2007)",
     corridor: "Island Cycling Expedition · Taiwan",
-    url: "https://latitude900.com/dm/",
+    url: "https://latitude900.com",
     meta,
     coords
   };
