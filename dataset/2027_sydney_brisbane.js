@@ -10,7 +10,7 @@
   };
 
   const coords = [
-    [-33.8804, 151.1155, "Croydon 克羅伊登"],
+    [-33.8804, 151.1155, "Sydney 雪梨"],
     [-32.0094, 151.9603, "Gloucester 格洛斯特"],
     [-30.5002, 151.5568, "Saumarez Ponds 索馬雷斯龐茲"],
     [-30.4000, 152.3500, "Ebor 埃博"],
@@ -23,7 +23,7 @@
     [-28.0000, 153.4166, "Surfers Paradise 衝浪者天堂"],
     [-29.4378, 153.3603, "Yamba 揚巴"],
     [-32.1750, 152.5070, "Forster 福斯特"],
-    [-33.8804, 151.1155, "Croydon 克羅伊登"]
+    [-33.8804, 151.1155, "Sydney 雪梨"]
   ];
 
   window.DM_TRAVEL_DATASETS = window.DM_TRAVEL_DATASETS || {};
@@ -31,7 +31,7 @@
     id: "sydney-brisbane-2027",
     year: "2027",
     filterGroup: "2027",
-    shortLabel: "Croydon ↔ Brisbane",
+    shortLabel: "Sydney ↔ Brisbane",
     corridor: "Sydney–Brisbane Highland & Coastal Loop · NSW & QLD",
     url: "https://latitude900.com",
     meta,
