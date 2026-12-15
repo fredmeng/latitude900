@@ -27,12 +27,12 @@
   ];
 
   window.DM_TRAVEL_DATASETS = window.DM_TRAVEL_DATASETS || {};
-  window.DM_TRAVEL_DATASETS["nsw-qld-east-coast-loop-2027"] = {
-    id: "nsw-qld-east-coast-loop-2027",
+  window.DM_TRAVEL_DATASETS["sydney-brisbane-2027"] = {
+    id: "sydney-brisbane-2027",
     year: "2027",
     filterGroup: "2027",
-    shortLabel: "Croydon ↔ Bundaberg",
-    corridor: "East Coast & Tablelands Loop · NSW & QLD",
+    shortLabel: "Croydon ↔ Brisbane",
+    corridor: "Sydney–Brisbane Highland & Coastal Loop · NSW & QLD",
     url: "https://latitude900.com",
     meta,
     coords
