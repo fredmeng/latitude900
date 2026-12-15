@@ -1,12 +1,12 @@
 /**
- * Route dataset for Road Trip: Sydney to Melbourne (2026).
+ * Route dataset for Road Trip: Sydney–Melbourne Coast & Inland Loop (2026).
  * Registers { meta, coords } onto window.DM_TRAVEL_DATASETS for dynamic loading
  * in the DM's Travel HERE Maps v3.2 / Demo Canvas application.
  */
 (function registerSydneyToMelbourne2026() {
   const meta = {
-    title: "Road Trip: Sydney to Melbourne (2026)",
-    description: "A scenic coastal and inland drive through Australia's New South Wales and Victoria."
+    title: "Road Trip: Sydney–Melbourne Coast & Inland Loop (2026)",
+    description: "A scenic coastal and inland drive through Australia's NSW and Victoria."
   };
 
   const coords = [
