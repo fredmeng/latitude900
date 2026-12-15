@@ -1,12 +1,12 @@
 /**
- * Route dataset for Road Trip: East Coast Loop (2027).
+ * Route dataset for Road Trip: Sydney–Bundaberg Highland & Coastal Loop (2027).
  * Registers { meta, coords } onto window.DM_TRAVEL_DATASETS for dynamic loading
  * in the DM's Travel HERE Maps v3.2 / Demo Canvas application.
  */
 (function registerEastCoastLoop2027() {
   const meta = {
-    title: "Road Trip: East Coast Loop (2027)",
-    description: "A scenic coastal and tablelands drive from Sydney's Croydon across New South Wales and Queensland."
+    title: "Road Trip: Sydney–Bundaberg Highland & Coastal Loop (2027)",
+    description: "A scenic coastal and tablelands drive from Sydney across NSW and Queensland."
   };
 
   const coords = [
